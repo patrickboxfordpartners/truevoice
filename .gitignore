@@ -33,3 +33,6 @@ index.html.bak
 docs/superpowers/
 *.bak
 .gstack/
+
+# vite dev-server crash artifacts
+vite.config.ts.timestamp-*
