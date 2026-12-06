@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { query, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
 import { requireAuth } from "./lib/requireAuth";
 
 /**
@@ -58,7 +59,7 @@ export const internalGetCandidateById = internalQuery({
 export const getCandidateById = query({
   args: getCandidateByIdArgs,
   returns: getCandidateByIdReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Doc<"hiring_pipeline"> | null> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetCandidateById, args);
   },
@@ -114,7 +115,7 @@ export const internalGetCandidateByInterview = internalQuery({
 export const getCandidateByInterview = query({
   args: getCandidateByInterviewArgs,
   returns: getCandidateByInterviewReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Doc<"hiring_pipeline"> | null> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetCandidateByInterview, args);
   },
@@ -173,7 +174,7 @@ export const internalGetCandidatesByCompany = internalQuery({
 export const getCandidatesByCompany = query({
   args: getCandidatesByCompanyArgs,
   returns: getCandidatesByCompanyReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Doc<"hiring_pipeline">[]> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetCandidatesByCompany, args);
   },
@@ -336,7 +337,7 @@ export const internalGetJoanSettings = internalQuery({
 export const getJoanSettings = query({
   args: getJoanSettingsArgs,
   returns: getJoanSettingsReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Doc<"joan_settings"> | null> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetJoanSettings, args);
   },
@@ -459,7 +460,7 @@ export const internalGetResponsesByInterview = internalQuery({
 export const getResponsesByInterview = query({
   args: getResponsesByInterviewArgs,
   returns: getResponsesByInterviewReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<unknown[]> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetResponsesByInterview, args);
   },
@@ -615,7 +616,7 @@ export const internalGetCompletedBriefsWithoutAutopilot = internalQuery({
 export const getCompletedBriefsWithoutAutopilot = query({
   args: getCompletedBriefsWithoutAutopilotArgs,
   returns: getCompletedBriefsWithoutAutopilotReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<unknown[]> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetCompletedBriefsWithoutAutopilot, args);
   },
@@ -864,7 +865,7 @@ export const internalGetPipelineFunnelStats = internalQuery({
 export const getPipelineFunnelStats = query({
   args: getPipelineFunnelStatsArgs,
   returns: getPipelineFunnelStatsReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<{ screening: number; technical: number; final: number; offer: number; hired: number; rejected: number; total: number }> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetPipelineFunnelStats, args);
   },
@@ -952,7 +953,7 @@ export const internalGetRecentJoanNotifications = internalQuery({
 export const getRecentJoanNotifications = query({
   args: getRecentJoanNotificationsArgs,
   returns: getRecentJoanNotificationsReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Array<{ _id: Id<"joan_activity">; action: string; description: string; candidateId?: string; success: boolean; timestamp: number }>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetRecentJoanNotifications, args);
   },

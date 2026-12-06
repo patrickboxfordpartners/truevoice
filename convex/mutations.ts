@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation, internalMutation } from "./_generated/server";
 import { api, internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { requireAuth } from "./lib/requireAuth";
 
 export const internalUpdateCandidateResponse = internalMutation({
@@ -115,7 +116,7 @@ export const internalCreateCandidate = internalMutation({
 export const createCandidate = mutation({
   args: createCandidateArgs,
   returns: createCandidateReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Id<"hiring_pipeline">> => {
     await requireAuth(ctx);
     return await ctx.runMutation(internal.mutations.internalCreateCandidate, args);
   },
@@ -154,7 +155,7 @@ export const internalMoveCandidateStage = internalMutation({
     });
 
     if (!args.skipEmail) {
-      await ctx.scheduler.runAfter(0, api.actions.sendStageChangeEmail.sendStageChangeEmail, {
+      await ctx.scheduler.runAfter(0, internal.actions.sendStageChangeEmail.sendStageChangeEmail, {
         candidateId: args.candidateId,
         candidateName: candidate.candidateName,
         candidateEmail: candidate.candidateEmail,
@@ -170,7 +171,7 @@ export const internalMoveCandidateStage = internalMutation({
 export const moveCandidateStage = mutation({
   args: moveCandidateStageArgs,
   returns: moveCandidateStageReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<null> => {
     await requireAuth(ctx);
     return await ctx.runMutation(internal.mutations.internalMoveCandidateStage, args);
   },
@@ -203,7 +204,7 @@ export const internalEnrichCandidate = internalMutation({
 export const enrichCandidate = mutation({
   args: enrichCandidateArgs,
   returns: enrichCandidateReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<null> => {
     await requireAuth(ctx);
     return await ctx.runMutation(internal.mutations.internalEnrichCandidate, args);
   },
@@ -280,7 +281,7 @@ export const internalCreateActionItem = internalMutation({
 export const createActionItem = mutation({
   args: createActionItemArgs,
   returns: createActionItemReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Id<"action_items">> => {
     await requireAuth(ctx);
     return await ctx.runMutation(internal.mutations.internalCreateActionItem, args);
   },
@@ -345,7 +346,7 @@ export const internalMarkReminderSent = internalMutation({
 export const markReminderSent = mutation({
   args: markReminderSentArgs,
   returns: markReminderSentReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<null> => {
     await requireAuth(ctx);
     return await ctx.runMutation(internal.mutations.internalMarkReminderSent, args);
   },
@@ -415,7 +416,7 @@ export const internalCreateEmailThread = internalMutation({
 export const createEmailThread = mutation({
   args: createEmailThreadArgs,
   returns: createEmailThreadReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Id<"email_threads">> => {
     await requireAuth(ctx);
     return await ctx.runMutation(internal.mutations.internalCreateEmailThread, args);
   },
@@ -636,7 +637,7 @@ export const internalLogJoanActivity = internalMutation({
 export const logJoanActivity = mutation({
   args: logJoanActivityArgs,
   returns: logJoanActivityReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Id<"joan_activity">> => {
     await requireAuth(ctx);
     return await ctx.runMutation(internal.mutations.internalLogJoanActivity, args);
   },
@@ -740,7 +741,7 @@ export const internalUpdateIntelligenceBrief = internalMutation({
 export const updateIntelligenceBrief = mutation({
   args: updateIntelligenceBriefArgs,
   returns: updateIntelligenceBriefReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<null> => {
     await requireAuth(ctx);
     return await ctx.runMutation(internal.mutations.internalUpdateIntelligenceBrief, args);
   },
@@ -790,7 +791,7 @@ export const internalCreateAutopilotItem = internalMutation({
 export const createAutopilotItem = mutation({
   args: createAutopilotItemArgs,
   returns: createAutopilotItemReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Id<"autopilot_queue">> => {
     await requireAuth(ctx);
     return await ctx.runMutation(internal.mutations.internalCreateAutopilotItem, args);
   },
@@ -832,7 +833,7 @@ export const internalResolveAutopilotItem = internalMutation({
 export const resolveAutopilotItem = mutation({
   args: resolveAutopilotItemArgs,
   returns: resolveAutopilotItemReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<null> => {
     await requireAuth(ctx);
     return await ctx.runMutation(internal.mutations.internalResolveAutopilotItem, args);
   },
