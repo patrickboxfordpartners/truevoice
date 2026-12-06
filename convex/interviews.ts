@@ -8,7 +8,7 @@ async function interviewForToken(ctx: MutationCtx, token: string) {
   return await ctx.db
     .query("interviews")
     .withIndex("by_token", (q) => q.eq("candidateToken", token))
-    .first();
+    .unique();
 }
 
 export const getByCompany = query({
@@ -40,7 +40,7 @@ export const getByToken = query({
     return await ctx.db
       .query("interviews")
       .withIndex("by_token", (q) => q.eq("candidateToken", args.token))
-      .first();
+      .unique();
   },
 });
 
@@ -222,7 +222,7 @@ export const getForMediaAccess = internalQuery({
       interview = await ctx.db
         .query("interviews")
         .withIndex("by_token", (q) => q.eq("candidateToken", args.candidateToken))
-        .first();
+        .unique();
       if (interview && args.interviewId && interview._id !== args.interviewId) {
         return null;
       }

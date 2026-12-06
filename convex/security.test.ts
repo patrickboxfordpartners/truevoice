@@ -11,6 +11,7 @@ const modules = import.meta.glob("./**/*.ts");
 const COMPANY = "company-a";
 const OTHER_COMPANY = "company-b";
 const TOKEN = "candidate-token-123";
+const OTHER_TOKEN = "candidate-token-456";
 
 async function withInterview(t = convexTest(schema, modules)) {
   const interviewId = await t.run(async (ctx) => {
@@ -38,7 +39,22 @@ async function withInterview(t = convexTest(schema, modules)) {
       updatedAt: Date.now(),
     });
   });
-  return { t, interviewId, questionId };
+  // a different interview in a different tenant, with its own valid token
+  const otherInterviewId = await t.run(async (ctx) => {
+    return await ctx.db.insert("interviews", {
+      companyId: OTHER_COMPANY,
+      createdBy: "user-2",
+      candidateName: "Other Candidate",
+      candidateEmail: "other@example.com",
+      position: "Designer",
+      status: "scheduled",
+      candidateToken: OTHER_TOKEN,
+      candidateConsented: true,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+  });
+  return { t, interviewId, questionId, otherInterviewId };
 }
 
 describe("interviews.updateStatus", () => {
@@ -60,11 +76,22 @@ describe("interviews.updateStatus", () => {
     expect(doc?.status).toBe("completed");
   });
 
-  test("rejects a wrong or mismatched token", async () => {
+  test("rejects a wrong token", async () => {
     const { t, interviewId } = await withInterview();
     await expect(
       t.mutation(api.interviews.updateStatus, { interviewId, status: "completed", token: "nope" }),
     ).rejects.toThrow(/Invalid interview token/);
+  });
+
+  test("rejects another interview's valid token", async () => {
+    const { t, interviewId } = await withInterview();
+    await expect(
+      t.mutation(api.interviews.updateStatus, {
+        interviewId, status: "cancelled", token: OTHER_TOKEN,
+      }),
+    ).rejects.toThrow(/Invalid interview token/);
+    const doc = await t.run((ctx) => ctx.db.get(interviewId));
+    expect(doc?.status).toBe("scheduled");
   });
 
   test("an authenticated session can update without a token", async () => {
@@ -100,6 +127,20 @@ describe("mutations.createCandidateResponse", () => {
         token: "forged",
       }),
     ).rejects.toThrow(/Invalid interview token/);
+  });
+
+  test("rejects another interview's valid token", async () => {
+    const { t, interviewId, questionId } = await withInterview();
+    await expect(
+      t.mutation(api.mutations.createCandidateResponse, {
+        interviewId: interviewId as string,
+        questionId,
+        candidateId: interviewId as string,
+        token: OTHER_TOKEN,
+      }),
+    ).rejects.toThrow(/Invalid interview token/);
+    const rows = await t.run((ctx) => ctx.db.query("candidate_responses").collect());
+    expect(rows).toHaveLength(0);
   });
 
   test("stores the response under the interview's company, not the caller's", async () => {

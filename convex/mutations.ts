@@ -943,7 +943,7 @@ export const createCandidateResponse = mutation({
     const interview = await ctx.db
       .query("interviews")
       .withIndex("by_token", (q) => q.eq("candidateToken", args.token))
-      .first();
+      .unique();
     if (!interview || interview._id !== normalized) {
       throw new Error("Invalid interview token");
     }
