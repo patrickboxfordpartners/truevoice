@@ -4,6 +4,7 @@ import { mutation, internalMutation } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { requireAuth } from "./lib/requireAuth";
+import { requireCompany } from "./lib/requireCompany";
 
 export const internalUpdateCandidateResponse = internalMutation({
   args: {
@@ -118,7 +119,7 @@ export const createCandidate = mutation({
   args: createCandidateArgs,
   returns: createCandidateReturns,
   handler: async (ctx, args): Promise<Infer<typeof createCandidateReturns>> => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.runMutation(internal.mutations.internalCreateCandidate, args);
   },
 });
@@ -283,7 +284,7 @@ export const createActionItem = mutation({
   args: createActionItemArgs,
   returns: createActionItemReturns,
   handler: async (ctx, args): Promise<Infer<typeof createActionItemReturns>> => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.runMutation(internal.mutations.internalCreateActionItem, args);
   },
 });
@@ -418,7 +419,7 @@ export const createEmailThread = mutation({
   args: createEmailThreadArgs,
   returns: createEmailThreadReturns,
   handler: async (ctx, args): Promise<Infer<typeof createEmailThreadReturns>> => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.runMutation(internal.mutations.internalCreateEmailThread, args);
   },
 });
@@ -437,7 +438,7 @@ export const joinLiveSession = mutation({
   },
   returns: v.id("live_sessions"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const now = Date.now();
     return await ctx.db.insert("live_sessions", {
       interviewId: args.interviewId,
@@ -500,7 +501,7 @@ export const createSharedNote = mutation({
   },
   returns: v.id("shared_notes"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const now = Date.now();
     return await ctx.db.insert("shared_notes", {
       interviewId: args.interviewId,
@@ -543,7 +544,7 @@ export const updateInterviewScores = mutation({
   },
   returns: v.union(v.id("interview_scores"), v.null()),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const now = Date.now();
 
     // Check if scores already exist
@@ -639,7 +640,7 @@ export const logJoanActivity = mutation({
   args: logJoanActivityArgs,
   returns: logJoanActivityReturns,
   handler: async (ctx, args): Promise<Infer<typeof logJoanActivityReturns>> => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.runMutation(internal.mutations.internalLogJoanActivity, args);
   },
 });
@@ -655,7 +656,7 @@ export const createIntelligenceBrief = mutation({
   },
   returns: v.id("intelligence_briefs"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const now = Date.now();
     return await ctx.db.insert("intelligence_briefs", {
       candidateId: args.candidateId,
@@ -793,7 +794,7 @@ export const createAutopilotItem = mutation({
   args: createAutopilotItemArgs,
   returns: createAutopilotItemReturns,
   handler: async (ctx, args): Promise<Infer<typeof createAutopilotItemReturns>> => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.runMutation(internal.mutations.internalCreateAutopilotItem, args);
   },
 });
@@ -868,7 +869,7 @@ export const upsertJoanSettings = mutation({
   },
   returns: v.id("joan_settings"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const now = Date.now();
     const existing = await ctx.db
       .query("joan_settings")
@@ -974,7 +975,7 @@ export const createInterviewQuestion = mutation({
   },
   returns: v.id("interview_questions"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const now = Date.now();
     return await ctx.db.insert("interview_questions", {
       text: args.text,
@@ -1126,7 +1127,7 @@ export const saveEmailTemplate = mutation({
   },
   returns: v.id("email_templates"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const now = Date.now();
 
     if (args.templateId) {
@@ -1223,7 +1224,7 @@ export const saveStageRule = mutation({
   },
   returns: v.id("stage_rules"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const now = Date.now();
 
     if (args.ruleId) {
@@ -1329,7 +1330,7 @@ export const addTagToCandidate = mutation({
   },
   returns: v.id("candidate_tags"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const existing = await ctx.db
       .query("candidate_tags")
       .withIndex("by_candidate", (q) => q.eq("candidateId", args.candidateId))
@@ -1390,7 +1391,7 @@ export const submitInterviewFeedback = mutation({
   },
   returns: v.id("interview_feedback"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const now = Date.now();
     return await ctx.db.insert("interview_feedback", {
       candidateId: args.candidateId,
@@ -1419,7 +1420,7 @@ export const addCandidateNote = mutation({
   },
   returns: v.id("candidate_notes"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const now = Date.now();
     return await ctx.db.insert("candidate_notes", {
       candidateId: args.candidateId,
