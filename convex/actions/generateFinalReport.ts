@@ -1,7 +1,7 @@
 "use node";
 import { v } from "convex/values";
 import { action } from "../_generated/server";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import { XAI_MAX_TOKENS, xaiChatCompletion } from "../lib/xai";
 
 function extractJson(raw: string): string | null {
@@ -36,7 +36,7 @@ export const generate = action({
         engagement: 70, confidence: 70,
         summary: fallback.summary, recommendations: fallback.recommendations,
       });
-      await ctx.runMutation(api.interviews.updateStatus, { interviewId: args.interviewId, status: "completed" });
+      await ctx.runMutation(internal.interviews.internalUpdateStatus, { interviewId: args.interviewId, status: "completed" });
       return { report: fallback };
     }
 
@@ -154,7 +154,7 @@ Return ONLY valid JSON:
       recommendations: report.recommendations || [],
     });
 
-    await ctx.runMutation(api.interviews.updateStatus, { interviewId: args.interviewId, status: "completed" });
+    await ctx.runMutation(internal.interviews.internalUpdateStatus, { interviewId: args.interviewId, status: "completed" });
 
     return { report: { ...scores, overall, engagement: report.engagement, confidence: report.confidence, summary: report.summary, recommendations: report.recommendations, gatewaySummary } };
   },

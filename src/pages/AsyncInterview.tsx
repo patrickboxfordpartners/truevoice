@@ -226,7 +226,7 @@ const AsyncInterview = () => {
         interviewId: interview._id || interview.id,
         questionId: currentQuestion._id,
         candidateId: interview._id || interview.id,
-        companyId: interview.companies?.id || interview.companyId || "",
+        token,
         videoUrl: urlData.publicUrl,
         duration: recordingDuration,
       });
@@ -297,6 +297,7 @@ const AsyncInterview = () => {
       await convexHttp.mutation(api.interviews.updateStatus, {
         interviewId: interview._id || interview.id,
         status: "completed",
+        token,
       });
 
       // Create candidate in Joan's hiring pipeline

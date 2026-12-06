@@ -19,6 +19,11 @@ export const clearDemoData = mutation({
     activitiesDeleted: v.number(),
   }),
   handler: async (ctx, args) => {
+    // Same gate as seedData: an ungated public mutation that deletes a
+    // company's entire pipeline must never run in production.
+    if (process.env.ALLOW_SEED !== "true") {
+      throw new Error("ClearDemoData is disabled. Set ALLOW_SEED=true in Convex env to enable.");
+    }
     const { companyId } = args;
 
     console.log("🗑️  Clearing demo data for company:", companyId);
