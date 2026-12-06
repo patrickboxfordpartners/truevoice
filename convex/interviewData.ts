@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
 import { requireAuth } from "./lib/requireAuth";
+import { requireCompany } from "./lib/requireCompany";
 
 export const getFullReport = query({
   args: { interviewId: v.string() },
@@ -191,7 +192,7 @@ export const getCompletedReports = query({
   args: { companyId: v.string() },
   returns: v.any(),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const completed = await ctx.db
       .query("interviews")
       .withIndex("by_company_status", (q) =>

@@ -4,6 +4,7 @@ import { query, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireAuth } from "./lib/requireAuth";
+import { requireCompany } from "./lib/requireCompany";
 
 /**
  * Query functions for TrueVoice + Joan
@@ -176,7 +177,7 @@ export const getCandidatesByCompany = query({
   args: getCandidatesByCompanyArgs,
   returns: getCandidatesByCompanyReturns,
   handler: async (ctx, args): Promise<Infer<typeof getCandidatesByCompanyReturns>> => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.runQuery(internal.queries.internalGetCandidatesByCompany, args);
   },
 });
@@ -195,7 +196,7 @@ export const getCandidatesByStage = query({
   },
   returns: v.array(v.any()),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.db
       .query("hiring_pipeline")
       .withIndex("by_company_stage", (q) =>
@@ -225,7 +226,7 @@ export const getPendingActionItems = query({
   args: { companyId: v.string() },
   returns: v.array(v.any()),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.db
       .query("action_items")
       .withIndex("by_company_status", (q) =>
@@ -339,7 +340,7 @@ export const getJoanSettings = query({
   args: getJoanSettingsArgs,
   returns: getJoanSettingsReturns,
   handler: async (ctx, args): Promise<Infer<typeof getJoanSettingsReturns>> => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.runQuery(internal.queries.internalGetJoanSettings, args);
   },
 });
@@ -351,7 +352,7 @@ export const getJoanActivity = query({
   },
   returns: v.array(v.any()),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const activities = await ctx.db
       .query("joan_activity")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
@@ -416,7 +417,7 @@ export const getQuestionsByCompany = query({
   },
   returns: v.array(v.any()),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const questions = args.activeOnly
       ? await ctx.db
           .query("interview_questions")
@@ -539,7 +540,7 @@ export const getBriefsByCompany = query({
   args: { companyId: v.string() },
   returns: v.array(v.any()),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.db
       .query("intelligence_briefs")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
@@ -576,7 +577,7 @@ export const getPendingAutopilotItems = query({
   args: { companyId: v.string() },
   returns: v.array(v.any()),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.db
       .query("autopilot_queue")
       .withIndex("by_company_status", (q) =>
@@ -666,7 +667,7 @@ export const getAutopilotAnalytics = query({
     }),
   }),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const items = await ctx.db
       .query("autopilot_queue")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
@@ -790,7 +791,7 @@ export const getRecentSuggestedQuestions = query({
     })
   ),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const maxBriefs = args.limit ?? 5;
 
     const completeBriefs = await ctx.db
@@ -867,7 +868,7 @@ export const getPipelineFunnelStats = query({
   args: getPipelineFunnelStatsArgs,
   returns: getPipelineFunnelStatsReturns,
   handler: async (ctx, args): Promise<Infer<typeof getPipelineFunnelStatsReturns>> => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.runQuery(internal.queries.internalGetPipelineFunnelStats, args);
   },
 });
@@ -890,7 +891,7 @@ export const getEmailTemplates = query({
     })
   ),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const templates = await ctx.db
       .query("email_templates")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
@@ -955,7 +956,7 @@ export const getRecentJoanNotifications = query({
   args: getRecentJoanNotificationsArgs,
   returns: getRecentJoanNotificationsReturns,
   handler: async (ctx, args): Promise<Infer<typeof getRecentJoanNotificationsReturns>> => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.runQuery(internal.queries.internalGetRecentJoanNotifications, args);
   },
 });
@@ -985,7 +986,7 @@ export const getCandidatesWithBriefs = query({
     })
   ),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const candidates = await ctx.db
       .query("hiring_pipeline")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
@@ -1045,7 +1046,7 @@ export const getStageRules = query({
     })
   ),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const rules = await ctx.db
       .query("stage_rules")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
@@ -1087,7 +1088,7 @@ export const getPipelineExportData = query({
     })
   ),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const candidates = await ctx.db
       .query("hiring_pipeline")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
@@ -1185,7 +1186,7 @@ export const getDashboardStats = query({
     }),
   }),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const candidates = await ctx.db
       .query("hiring_pipeline")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
@@ -1275,7 +1276,7 @@ export const getAllCompanyTags = query({
   args: { companyId: v.string() },
   returns: v.array(v.object({ tag: v.string(), color: v.string(), count: v.number() })),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const allTags = await ctx.db
       .query("candidate_tags")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
@@ -1329,7 +1330,7 @@ export const searchCandidates = query({
     })
   ),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     const candidates = await ctx.db
       .query("hiring_pipeline")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))

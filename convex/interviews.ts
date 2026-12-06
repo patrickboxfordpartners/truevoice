@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { query, mutation, internalQuery, internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import { requireAuth } from "./lib/requireAuth";
+import { requireCompany } from "./lib/requireCompany";
 
 /** Fetch the interview a candidate token belongs to, or null. */
 async function interviewForToken(ctx: MutationCtx, token: string) {
@@ -15,7 +16,7 @@ export const getByCompany = query({
   args: { companyId: v.string() },
   returns: v.any(),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
+    await requireCompany(ctx, args.companyId);
     return await ctx.db
       .query("interviews")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
@@ -56,6 +57,7 @@ export const create = mutation({
   },
   returns: v.id("interviews"),
   handler: async (ctx, args) => {
+    await requireCompany(ctx, args.companyId);
     const identity = await requireAuth(ctx);
     const now = Date.now();
     const token = crypto.randomUUID();
@@ -88,7 +90,6 @@ export const update = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const { interviewId, ...fields } = args;
     const updates: Record<string, unknown> = { updatedAt: Date.now() };
     for (const [k, val] of Object.entries(fields)) {
