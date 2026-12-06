@@ -185,6 +185,7 @@ const CandidateInterview = () => {
       await convexHttp.mutation(api.interviews.update, {
         interviewId: interview._id || interview.id,
         candidateConsented: true,
+        token,
       });
     }
     startChecks();
@@ -201,6 +202,7 @@ const CandidateInterview = () => {
         interviewId,
         livekitRoomName: roomName,
         livekitStartedAt: Date.now(),
+        token,
       });
     } catch {
       // Candidates are not signed in, and the room name is derived from the interview id.

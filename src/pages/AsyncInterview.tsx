@@ -113,6 +113,7 @@ const AsyncInterview = () => {
       await convexHttp.mutation(api.interviews.update, {
         interviewId: interview._id || interview.id,
         candidateConsented: true,
+        token,
       });
     }
     startChecks();
@@ -127,6 +128,7 @@ const AsyncInterview = () => {
       interviewId: interview._id || interview.id,
       status: "in_progress",
       livekitStartedAt: Date.now(),
+      token,
     });
 
     setStep("questions");
