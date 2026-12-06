@@ -24,11 +24,26 @@ export async function requireCompany(
   const profile = await ctx.db
     .query("profiles")
     .withIndex("by_userId", (q) => q.eq("userId", userId))
-    .first();
+    .unique();
 
   const own = profile?.company_id ? String(profile.company_id) : null;
   if (!own || own !== companyId) {
     throw new Error("Forbidden: not a member of this company");
   }
   return { userId, companyId: own };
+}
+
+/**
+ * Tenant isolation for document-id references: the document named by a
+ * client-supplied id must belong to the company requireCompany just
+ * verified. Pass the target's stored companyId (or undefined when the
+ * document is missing) and the already-checked companyId.
+ */
+export function assertDocCompany(
+  docCompanyId: string | undefined,
+  companyId: string,
+): void {
+  if (docCompanyId !== companyId) {
+    throw new Error("Forbidden: document belongs to another company");
+  }
 }

@@ -109,3 +109,86 @@ describe("requireCompany: mutations", () => {
     ).rejects.toThrow(/Forbidden/);
   });
 });
+
+describe("requireCompany: document ownership (cross-tenant ids)", () => {
+  test("saveEmailTemplate cannot patch another company's template", async () => {
+    const t = await memberOfCompanyA();
+    // a template that belongs to company B
+    const foreignTemplate = await t.run(async (ctx) => {
+      return await ctx.db.insert("email_templates", {
+        companyId: COMPANY_B,
+        name: "B's template",
+        type: "custom",
+        subject: "hi",
+        body: "hello",
+        isDefault: false,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      } as never);
+    });
+    await expect(
+      t.mutation(api.mutations.saveEmailTemplate, {
+        companyId: COMPANY_A,
+        templateId: foreignTemplate,
+        name: "stolen",
+        type: "custom",
+        subject: "no",
+        body: "no",
+        isDefault: false,
+      } as never),
+    ).rejects.toThrow(/Forbidden: document belongs to another company/);
+  });
+
+  test("interviews.update: token path accepts the interview's own token, session path enforces company", async () => {
+    const t = convexTest(schema, modules);
+    const interviewId = await t.run(async (ctx) => {
+      return await ctx.db.insert("interviews", {
+        companyId: COMPANY_A,
+        createdBy: "user-a",
+        candidateName: "Casey",
+        candidateEmail: "c@example.com",
+        position: "Engineer",
+        status: "scheduled",
+        candidateToken: "token-xyz",
+        candidateConsented: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+    });
+    // unauthenticated + no token: rejected
+    await expect(
+      t.mutation(api.interviews.update, { interviewId, position: "Pirate" }),
+    ).rejects.toThrow(/Unauthenticated/);
+    // wrong token: rejected
+    await expect(
+      t.mutation(api.interviews.update, { interviewId, position: "Pirate", token: "wrong" }),
+    ).rejects.toThrow(/Invalid interview token/);
+    // own token: allowed
+    await t.mutation(api.interviews.update, { interviewId, position: "Principal Engineer", token: "token-xyz" });
+    const doc = await t.run((ctx) => ctx.db.get(interviewId));
+    expect(doc?.position).toBe("Principal Engineer");
+    // member of company A, no token: allowed (same instance, switched identity)
+    const profileId = await t.run(async (ctx) => {
+      return await ctx.db.insert("profiles", {
+        userId: "user-a", email: "a@example.com", role: "owner",
+        company_id: COMPANY_A, has_completed_onboarding: true,
+        createdAt: Date.now(), updatedAt: Date.now(),
+      });
+    });
+    void profileId;
+    const member = t.withIdentity({ subject: "user-a|session-1" });
+    await member.mutation(api.interviews.update, { interviewId, position: "Staff" });
+    // member of company A trying to touch company B's interview: rejected
+    const foreignInterview = await t.run(async (ctx) => {
+      return await ctx.db.insert("interviews", {
+        companyId: COMPANY_B, createdBy: "user-b", candidateName: "Other",
+        candidateEmail: "o@example.com", position: "Designer", status: "scheduled",
+        candidateToken: "token-b", candidateConsented: true,
+        createdAt: Date.now(), updatedAt: Date.now(),
+      });
+    });
+    await expect(
+      member.mutation(api.interviews.update, { interviewId: foreignInterview, position: "Hacked" }),
+    ).rejects.toThrow(/Forbidden: not a member of this company/);
+  });
+});

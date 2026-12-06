@@ -77,6 +77,9 @@ export const create = mutation({
 export const update = mutation({
   args: {
     interviewId: v.id("interviews"),
+    /** Candidate-link callers authenticate with the interview token instead
+     * of a session; recruiters omit it and must belong to the interview's company. */
+    token: v.optional(v.string()),
     candidateName: v.optional(v.string()),
     candidateEmail: v.optional(v.string()),
     position: v.optional(v.string()),
@@ -90,7 +93,16 @@ export const update = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { interviewId, ...fields } = args;
+    const { interviewId, token, ...fields } = args;
+    const doc = await ctx.db.get(interviewId);
+    if (!doc) throw new Error("Interview not found");
+    if (token) {
+      if (doc.candidateToken !== token) {
+        throw new Error("Invalid interview token");
+      }
+    } else {
+      await requireCompany(ctx, doc.companyId);
+    }
     const updates: Record<string, unknown> = { updatedAt: Date.now() };
     for (const [k, val] of Object.entries(fields)) {
       if (val !== undefined) updates[k] = val;
