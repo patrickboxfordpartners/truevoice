@@ -925,7 +925,9 @@ export const createCandidateResponse = mutation({
     interviewId: v.string(),
     questionId: v.id("interview_questions"),
     candidateId: v.string(),
-    companyId: v.string(),
+    /** The interview's candidate token — this is the caller's credential on
+     * the unauthenticated candidate pages, so it is required, not optional. */
+    token: v.string(),
     videoUrl: v.optional(v.string()),
     transcriptText: v.optional(v.string()),
     authenticityScore: v.optional(v.number()),
@@ -935,12 +937,22 @@ export const createCandidateResponse = mutation({
   },
   returns: v.id("candidate_responses"),
   handler: async (ctx, args) => {
+    // Token gates the write, and the interview record — not the client —
+    // decides which company the response belongs to.
+    const normalized = ctx.db.normalizeId("interviews", args.interviewId);
+    const interview = await ctx.db
+      .query("interviews")
+      .withIndex("by_token", (q) => q.eq("candidateToken", args.token))
+      .unique();
+    if (!interview || interview._id !== normalized) {
+      throw new Error("Invalid interview token");
+    }
     const now = Date.now();
     return await ctx.db.insert("candidate_responses", {
       interviewId: args.interviewId,
       questionId: args.questionId,
       candidateId: args.candidateId,
-      companyId: args.companyId,
+      companyId: interview.companyId,
       videoUrl: args.videoUrl,
       transcriptText: args.transcriptText,
       authenticityScore: args.authenticityScore,

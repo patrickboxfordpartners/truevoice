@@ -1,6 +1,15 @@
 import { v } from "convex/values";
-import { query, mutation, internalQuery } from "./_generated/server";
+import { query, mutation, internalQuery, internalMutation } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
 import { requireAuth } from "./lib/requireAuth";
+
+/** Fetch the interview a candidate token belongs to, or null. */
+async function interviewForToken(ctx: MutationCtx, token: string) {
+  return await ctx.db
+    .query("interviews")
+    .withIndex("by_token", (q) => q.eq("candidateToken", token))
+    .unique();
+}
 
 export const getByCompany = query({
   args: { companyId: v.string() },
@@ -31,7 +40,7 @@ export const getByToken = query({
     return await ctx.db
       .query("interviews")
       .withIndex("by_token", (q) => q.eq("candidateToken", args.token))
-      .first();
+      .unique();
   },
 });
 
@@ -90,7 +99,9 @@ export const update = mutation({
   },
 });
 
-export const updateStatus = mutation({
+/** Status patch for trusted server-side callers (actions, schedulers).
+ * Not callable from clients. */
+export const internalUpdateStatus = internalMutation({
   args: {
     interviewId: v.id("interviews"),
     status: v.union(
@@ -110,7 +121,40 @@ export const updateStatus = mutation({
   },
 });
 
-export const updateScores = mutation({
+export const updateStatus = mutation({
+  args: {
+    interviewId: v.id("interviews"),
+    status: v.union(
+      v.literal("scheduled"),
+      v.literal("in_progress"),
+      v.literal("completed"),
+      v.literal("cancelled")
+    ),
+    /** Candidate-link callers authenticate with the interview token instead
+     * of a session; recruiters omit it and must be signed in. */
+    token: v.optional(v.string()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    if (args.token) {
+      const doc = await interviewForToken(ctx, args.token);
+      if (!doc || doc._id !== args.interviewId) {
+        throw new Error("Invalid interview token");
+      }
+    } else {
+      await requireAuth(ctx);
+    }
+    await ctx.db.patch(args.interviewId, {
+      status: args.status,
+      updatedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+/** Score patch for trusted server-side callers (the live chunk analyzer).
+ * Not callable from clients. */
+export const internalUpdateScores = internalMutation({
   args: {
     interviewId: v.id("interviews"),
     latestScores: v.object({
@@ -178,7 +222,7 @@ export const getForMediaAccess = internalQuery({
       interview = await ctx.db
         .query("interviews")
         .withIndex("by_token", (q) => q.eq("candidateToken", args.candidateToken))
-        .first();
+        .unique();
       if (interview && args.interviewId && interview._id !== args.interviewId) {
         return null;
       }

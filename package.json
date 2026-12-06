@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "setup": "tsx scripts/setup-wizard.ts",
     "stripe:setup": "tsx scripts/stripe-setup.ts",
-    "deploy": "npx @convex-dev/static-hosting deploy"
+    "deploy": "npx @convex-dev/static-hosting deploy",
+    "test:convex": "vitest run --project convex"
   },
   "dependencies": {
     "@convex-dev/auth": "^0.0.96",
@@ -83,6 +84,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@edge-runtime/vm": "5.0.0",
     "@eslint/js": "^9.32.0",
     "@tailwindcss/typography": "^0.5.16",
     "@testing-library/jest-dom": "^6.6.0",
@@ -92,6 +94,7 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react-swc": "^3.11.0",
     "autoprefixer": "^10.4.21",
+    "convex-test": "0.0.76",
     "dotenv": "^17.4.2",
     "eslint": "^9.32.0",
     "eslint-plugin-react-hooks": "^5.2.0",

@@ -1,7 +1,7 @@
 "use node";
 import { action } from "../_generated/server";
 import { v } from "convex/values";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import { XAI_MAX_TOKENS, xaiChatCompletion } from "../lib/xai";
 
 function extractJson(raw: string): string | null {
@@ -173,7 +173,7 @@ Return ONLY valid JSON: {"speech":20,"timing":18,"flow":15,"linguistic":22,"flag
       });
     }
 
-    await ctx.runMutation(api.interviews.updateScores, {
+    await ctx.runMutation(internal.interviews.internalUpdateScores, {
       interviewId: args.interviewId,
       latestScores: scores,
     });
