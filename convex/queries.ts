@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import type { Infer } from "convex/values";
 import { query, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -59,7 +60,7 @@ export const internalGetCandidateById = internalQuery({
 export const getCandidateById = query({
   args: getCandidateByIdArgs,
   returns: getCandidateByIdReturns,
-  handler: async (ctx, args): Promise<Doc<"hiring_pipeline"> | null> => {
+  handler: async (ctx, args): Promise<Infer<typeof getCandidateByIdReturns>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetCandidateById, args);
   },
@@ -115,7 +116,7 @@ export const internalGetCandidateByInterview = internalQuery({
 export const getCandidateByInterview = query({
   args: getCandidateByInterviewArgs,
   returns: getCandidateByInterviewReturns,
-  handler: async (ctx, args): Promise<Doc<"hiring_pipeline"> | null> => {
+  handler: async (ctx, args): Promise<Infer<typeof getCandidateByInterviewReturns>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetCandidateByInterview, args);
   },
@@ -174,7 +175,7 @@ export const internalGetCandidatesByCompany = internalQuery({
 export const getCandidatesByCompany = query({
   args: getCandidatesByCompanyArgs,
   returns: getCandidatesByCompanyReturns,
-  handler: async (ctx, args): Promise<Doc<"hiring_pipeline">[]> => {
+  handler: async (ctx, args): Promise<Infer<typeof getCandidatesByCompanyReturns>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetCandidatesByCompany, args);
   },
@@ -285,7 +286,7 @@ export const internalGetInterviewScores = internalQuery({
 export const getInterviewScores = query({
   args: getInterviewScoresArgs,
   returns: getInterviewScoresReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Infer<typeof getInterviewScoresReturns>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetInterviewScores, args);
   },
@@ -337,7 +338,7 @@ export const internalGetJoanSettings = internalQuery({
 export const getJoanSettings = query({
   args: getJoanSettingsArgs,
   returns: getJoanSettingsReturns,
-  handler: async (ctx, args): Promise<Doc<"joan_settings"> | null> => {
+  handler: async (ctx, args): Promise<Infer<typeof getJoanSettingsReturns>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetJoanSettings, args);
   },
@@ -460,7 +461,7 @@ export const internalGetResponsesByInterview = internalQuery({
 export const getResponsesByInterview = query({
   args: getResponsesByInterviewArgs,
   returns: getResponsesByInterviewReturns,
-  handler: async (ctx, args): Promise<unknown[]> => {
+  handler: async (ctx, args): Promise<Infer<typeof getResponsesByInterviewReturns>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetResponsesByInterview, args);
   },
@@ -528,7 +529,7 @@ export const internalGetBriefByCandidate = internalQuery({
 export const getBriefByCandidate = query({
   args: getBriefByCandidateArgs,
   returns: getBriefByCandidateReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Infer<typeof getBriefByCandidateReturns>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetBriefByCandidate, args);
   },
@@ -565,7 +566,7 @@ export const internalGetAutopilotItem = internalQuery({
 export const getAutopilotItem = query({
   args: getAutopilotItemArgs,
   returns: getAutopilotItemReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Infer<typeof getAutopilotItemReturns>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetAutopilotItem, args);
   },
@@ -616,7 +617,7 @@ export const internalGetCompletedBriefsWithoutAutopilot = internalQuery({
 export const getCompletedBriefsWithoutAutopilot = query({
   args: getCompletedBriefsWithoutAutopilotArgs,
   returns: getCompletedBriefsWithoutAutopilotReturns,
-  handler: async (ctx, args): Promise<unknown[]> => {
+  handler: async (ctx, args): Promise<Infer<typeof getCompletedBriefsWithoutAutopilotReturns>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetCompletedBriefsWithoutAutopilot, args);
   },
@@ -640,7 +641,7 @@ export const internalGetAutopilotItemByCandidate = internalQuery({
 export const getAutopilotItemByCandidate = query({
   args: getAutopilotItemByCandidateArgs,
   returns: getAutopilotItemByCandidateReturns,
-  handler: async (ctx, args): Promise<unknown> => {
+  handler: async (ctx, args): Promise<Infer<typeof getAutopilotItemByCandidateReturns>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetAutopilotItemByCandidate, args);
   },
@@ -865,7 +866,7 @@ export const internalGetPipelineFunnelStats = internalQuery({
 export const getPipelineFunnelStats = query({
   args: getPipelineFunnelStatsArgs,
   returns: getPipelineFunnelStatsReturns,
-  handler: async (ctx, args): Promise<{ screening: number; technical: number; final: number; offer: number; hired: number; rejected: number; total: number }> => {
+  handler: async (ctx, args): Promise<Infer<typeof getPipelineFunnelStatsReturns>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetPipelineFunnelStats, args);
   },
@@ -953,7 +954,7 @@ export const internalGetRecentJoanNotifications = internalQuery({
 export const getRecentJoanNotifications = query({
   args: getRecentJoanNotificationsArgs,
   returns: getRecentJoanNotificationsReturns,
-  handler: async (ctx, args): Promise<Array<{ _id: Id<"joan_activity">; action: string; description: string; candidateId?: string; success: boolean; timestamp: number }>> => {
+  handler: async (ctx, args): Promise<Infer<typeof getRecentJoanNotificationsReturns>> => {
     await requireAuth(ctx);
     return await ctx.runQuery(internal.queries.internalGetRecentJoanNotifications, args);
   },
