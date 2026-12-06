@@ -7,6 +7,10 @@ import { api, internal } from "./_generated/api";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
+const actionModules = import.meta.glob("./actions/*.ts", { eager: true }) as Record<
+  string,
+  Record<string, { isInternal?: boolean }>
+>;
 const rawSources = import.meta.glob("./actions/*.ts", {
   query: "?raw",
   import: "default",
@@ -35,10 +39,24 @@ describe("automation callers never reach auth-guarded publics", () => {
     expect(src).not.toContain("api.users.updateCompanySubscription");
   });
 
-  test("cron target actions exist and are internal", async () => {
-    // both cron functions are registered as internal actions
-    expect(typeof internal.actions.sendDeadlineReminders.sendDeadlineReminders).not.toBe("undefined");
-    expect(typeof internal.actions.autopilot.runAutopilotSweep).not.toBe("undefined");
+  test("cron target actions are registered internal (not just referenced)", () => {
+    const byName = (fn: string) =>
+      Object.entries(actionModules).find(([p]) => p.endsWith(`/${fn}.ts`))?.[1];
+    const reminders = byName("sendDeadlineReminders")?.sendDeadlineReminders;
+    const sweep = byName("autopilot")?.runAutopilotSweep;
+    const parse = byName("parseResumeEmail")?.parseResumeEmail;
+    // registration flags, not anyApi references: these fail if a target is
+    // removed or flipped back to a public action
+    expect(reminders?.isInternal).toBe(true);
+    expect(sweep?.isInternal).toBe(true);
+    expect(parse?.isInternal).toBe(true);
+  });
+
+  test("frontend-facing actions stay public but require sign-in", () => {
+    const joan = Object.entries(actionModules).find(([p]) => p.endsWith("/joanChat.ts"))?.[1];
+    expect(joan?.chat?.isInternal).toBeFalsy(); // still the frontend entry point
+    const src = Object.entries(rawSources).find(([p]) => p.endsWith("/joanChat.ts"))?.[1] ?? "";
+    expect(src).toContain("await requireAuth(ctx);");
   });
 });
 

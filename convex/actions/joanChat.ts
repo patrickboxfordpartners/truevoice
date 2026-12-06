@@ -2,6 +2,7 @@
 
 import { v } from "convex/values";
 import { action } from "../_generated/server";
+import { requireAuth } from "../lib/requireAuth";
 import { api, internal } from "../_generated/api";
 
 export const chat = action({
@@ -17,6 +18,7 @@ export const chat = action({
   },
   returns: v.string(),
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const candidates = await ctx.runQuery(internal.queries.internalGetCandidatesByCompany, {
       companyId: args.companyId,
     });

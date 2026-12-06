@@ -1,7 +1,7 @@
 "use node";
 
 import { v } from "convex/values";
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { api, internal } from "../_generated/api";
 
 /**
@@ -26,7 +26,7 @@ interface ActionItem {
   transcriptTimestamp?: string; // "12:34" format
 }
 
-export const extractActionItems = action({
+export const extractActionItems = internalAction({
   args: {
     interviewId: v.string(),
     transcript: v.string(),

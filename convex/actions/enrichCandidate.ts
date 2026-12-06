@@ -1,7 +1,7 @@
 "use node";
 
 import { v } from "convex/values";
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { api, internal } from "../_generated/api";
 
 /**
@@ -31,7 +31,7 @@ interface EnrichmentResult {
   };
 }
 
-export const enrichCandidate = action({
+export const enrichCandidate = internalAction({
   args: {
     candidateId: v.id("hiring_pipeline"),
     linkedinUrl: v.optional(v.string()),

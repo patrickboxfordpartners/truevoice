@@ -1,7 +1,7 @@
 "use node";
 
 import { v } from "convex/values";
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { api, internal } from "../_generated/api";
 import { sendEmail } from "../lib/emailService";
 import { getStageTransitionEmail } from "../lib/emailTemplates";
@@ -12,7 +12,7 @@ import { getStageTransitionEmail } from "../lib/emailTemplates";
  * Triggered when a candidate moves between pipeline stages
  */
 
-export const sendStageChangeEmail = action({
+export const sendStageChangeEmail = internalAction({
   args: {
     candidateId: v.id("hiring_pipeline"),
     candidateName: v.string(),

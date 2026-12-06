@@ -2,6 +2,7 @@
 
 import { v } from "convex/values";
 import { action } from "../_generated/server";
+import { requireAuth } from "../lib/requireAuth";
 import { api, internal } from "../_generated/api";
 
 /**
@@ -86,6 +87,7 @@ export const crossReferenceResume = action({
     error: v.optional(v.string()),
   }),
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     try {
       // Get OpenAI API key
       const apiKey = process.env.OPENAI_API_KEY;
