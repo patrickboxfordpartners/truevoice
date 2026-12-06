@@ -14,7 +14,7 @@
     "setup": "tsx scripts/setup-wizard.ts",
     "stripe:setup": "tsx scripts/stripe-setup.ts",
     "deploy": "npx @convex-dev/static-hosting deploy",
-    "test:convex": "vitest run -c vitest.convex.config.ts"
+    "test:convex": "vitest run --project convex"
   },
   "dependencies": {
     "@convex-dev/auth": "^0.0.96",
