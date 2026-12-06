@@ -2,7 +2,7 @@
 
 import { v } from "convex/values";
 import { action } from "../_generated/server";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 
 /**
  * Joan's AI Interview Summary Generator
@@ -122,7 +122,7 @@ export const generateInterviewSummary = action({
       // For now, just return it
 
       // Log Joan's activity
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: "unknown", // Will get from candidate lookup in production
         interviewId: args.interviewId,
         action: "extracted_action_items", // Reusing this action type for now
@@ -141,7 +141,7 @@ export const generateInterviewSummary = action({
     } catch (error) {
       console.error("Failed to generate interview summary:", error);
 
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: "unknown",
         interviewId: args.interviewId,
         action: "extracted_action_items",

@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { query, internalQuery } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { requireAuth } from "./lib/requireAuth";
 
 /**
@@ -9,6 +10,47 @@ import { requireAuth } from "./lib/requireAuth";
 // ─────────────────────────────────────────────────────────────────
 // HIRING PIPELINE QUERIES
 // ─────────────────────────────────────────────────────────────────
+
+export const internalGetCandidateById = internalQuery({
+  args: { candidateId: v.id("hiring_pipeline") },
+  returns: v.union(
+    v.object({
+      _id: v.id("hiring_pipeline"),
+      _creationTime: v.number(),
+      interviewId: v.string(),
+      candidateName: v.string(),
+      candidateEmail: v.string(),
+      position: v.string(),
+      companyId: v.string(),
+      stage: v.string(),
+      previousStage: v.optional(v.string()),
+      stageChangedAt: v.number(),
+      stageChangedBy: v.string(),
+      linkedinUrl: v.optional(v.string()),
+      githubUrl: v.optional(v.string()),
+      skills: v.optional(v.array(v.string())),
+      experience: v.optional(v.string()),
+      lastEnriched: v.optional(v.number()),
+      twitterUrl: v.optional(v.string()),
+      mediumUrl: v.optional(v.string()),
+      substackUrl: v.optional(v.string()),
+      facebookUrl: v.optional(v.string()),
+      instagramUrl: v.optional(v.string()),
+      resumeUrl: v.optional(v.string()),
+      resumeText: v.optional(v.string()),
+      overallScore: v.optional(v.number()),
+      flagCount: v.number(),
+      actionItemsComplete: v.number(),
+      actionItemsTotal: v.number(),
+      createdAt: v.number(),
+      updatedAt: v.number(),
+    }),
+    v.null()
+  ),
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.candidateId);
+  },
+});
 
 export const getCandidateById = query({
   args: { candidateId: v.id("hiring_pipeline") },
@@ -46,9 +88,53 @@ export const getCandidateById = query({
     }),
     v.null()
   ),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<unknown> => {
     await requireAuth(ctx);
-    return await ctx.db.get(args.candidateId);
+    return await ctx.runQuery(internal.queries.internalGetCandidateById, args);
+  },
+});
+
+export const internalGetCandidateByInterview = internalQuery({
+  args: { interviewId: v.string() },
+  returns: v.union(
+    v.object({
+      _id: v.id("hiring_pipeline"),
+      _creationTime: v.number(),
+      interviewId: v.string(),
+      candidateName: v.string(),
+      candidateEmail: v.string(),
+      position: v.string(),
+      companyId: v.string(),
+      stage: v.string(),
+      previousStage: v.optional(v.string()),
+      stageChangedAt: v.number(),
+      stageChangedBy: v.string(),
+      linkedinUrl: v.optional(v.string()),
+      githubUrl: v.optional(v.string()),
+      skills: v.optional(v.array(v.string())),
+      experience: v.optional(v.string()),
+      lastEnriched: v.optional(v.number()),
+      twitterUrl: v.optional(v.string()),
+      mediumUrl: v.optional(v.string()),
+      substackUrl: v.optional(v.string()),
+      facebookUrl: v.optional(v.string()),
+      instagramUrl: v.optional(v.string()),
+      resumeUrl: v.optional(v.string()),
+      resumeText: v.optional(v.string()),
+      overallScore: v.optional(v.number()),
+      flagCount: v.number(),
+      actionItemsComplete: v.number(),
+      actionItemsTotal: v.number(),
+      createdAt: v.number(),
+      updatedAt: v.number(),
+    }),
+    v.null()
+  ),
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("hiring_pipeline")
+      .withIndex("by_interview", (q) => q.eq("interviewId", args.interviewId))
+      .first();
   },
 });
 
@@ -88,12 +174,56 @@ export const getCandidateByInterview = query({
     }),
     v.null()
   ),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<unknown> => {
     await requireAuth(ctx);
-    return await ctx.db
+    return await ctx.runQuery(internal.queries.internalGetCandidateByInterview, args);
+  },
+});
+
+export const internalGetCandidatesByCompany = internalQuery({
+  args: { companyId: v.string() },
+  returns: v.array(
+    v.object({
+      _id: v.id("hiring_pipeline"),
+      _creationTime: v.number(),
+      interviewId: v.string(),
+      candidateName: v.string(),
+      candidateEmail: v.string(),
+      position: v.string(),
+      companyId: v.string(),
+      stage: v.string(),
+      overallScore: v.optional(v.number()),
+      flagCount: v.number(),
+      actionItemsComplete: v.number(),
+      actionItemsTotal: v.number(),
+      updatedAt: v.number(),
+      resumeText: v.optional(v.string()),
+      resumeUrl: v.optional(v.string()),
+    })
+  ),
+  handler: async (ctx, args) => {
+    const candidates = await ctx.db
       .query("hiring_pipeline")
-      .withIndex("by_interview", (q) => q.eq("interviewId", args.interviewId))
-      .first();
+      .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
+      .collect();
+
+    return candidates.map((c) => ({
+      _id: c._id,
+      _creationTime: c._creationTime,
+      interviewId: c.interviewId,
+      candidateName: c.candidateName,
+      candidateEmail: c.candidateEmail,
+      position: c.position,
+      companyId: c.companyId,
+      stage: c.stage,
+      overallScore: c.overallScore,
+      flagCount: c.flagCount,
+      actionItemsComplete: c.actionItemsComplete,
+      actionItemsTotal: c.actionItemsTotal,
+      updatedAt: c.updatedAt,
+      resumeText: c.resumeText,
+      resumeUrl: c.resumeUrl,
+    }));
   },
 });
 
@@ -118,30 +248,9 @@ export const getCandidatesByCompany = query({
       resumeUrl: v.optional(v.string()),
     })
   ),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<unknown> => {
     await requireAuth(ctx);
-    const candidates = await ctx.db
-      .query("hiring_pipeline")
-      .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
-      .collect();
-
-    return candidates.map((c) => ({
-      _id: c._id,
-      _creationTime: c._creationTime,
-      interviewId: c.interviewId,
-      candidateName: c.candidateName,
-      candidateEmail: c.candidateEmail,
-      position: c.position,
-      companyId: c.companyId,
-      stage: c.stage,
-      overallScore: c.overallScore,
-      flagCount: c.flagCount,
-      actionItemsComplete: c.actionItemsComplete,
-      actionItemsTotal: c.actionItemsTotal,
-      updatedAt: c.updatedAt,
-      resumeText: c.resumeText,
-      resumeUrl: c.resumeUrl,
-    }));
+    return await ctx.runQuery(internal.queries.internalGetCandidatesByCompany, args);
   },
 });
 
@@ -233,11 +342,10 @@ export const getSharedNotesByInterview = query({
   },
 });
 
-export const getInterviewScores = query({
+export const internalGetInterviewScores = internalQuery({
   args: { interviewId: v.string() },
   returns: v.union(v.any(), v.null()),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     return await ctx.db
       .query("interview_scores")
       .withIndex("by_interview", (q) => q.eq("interviewId", args.interviewId))
@@ -245,9 +353,54 @@ export const getInterviewScores = query({
   },
 });
 
+export const getInterviewScores = query({
+  args: { interviewId: v.string() },
+  returns: v.union(v.any(), v.null()),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runQuery(internal.queries.internalGetInterviewScores, args);
+  },
+});
+
 // ─────────────────────────────────────────────────────────────────
 // JOAN ACTIVITY QUERIES
 // ─────────────────────────────────────────────────────────────────
+
+export const internalGetJoanSettings = internalQuery({
+  args: { companyId: v.string() },
+  returns: v.union(
+    v.object({
+      _id: v.id("joan_settings"),
+      _creationTime: v.number(),
+      companyId: v.string(),
+      companyName: v.optional(v.string()),
+      autoRouting: v.boolean(),
+      autoActionItems: v.boolean(),
+      autoStageMovement: v.boolean(),
+      reminderTiming: v.union(
+        v.literal("immediate"),
+        v.literal("1hour"),
+        v.literal("3hours"),
+        v.literal("1day")
+      ),
+      notificationPreference: v.union(
+        v.literal("all"),
+        v.literal("important"),
+        v.literal("none")
+      ),
+      advanceThreshold: v.optional(v.number()),
+      rejectThreshold: v.optional(v.number()),
+      updatedAt: v.number(),
+    }),
+    v.null()
+  ),
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("joan_settings")
+      .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
+      .first();
+  },
+});
 
 export const getJoanSettings = query({
   args: { companyId: v.string() },
@@ -277,12 +430,9 @@ export const getJoanSettings = query({
     }),
     v.null()
   ),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<unknown> => {
     await requireAuth(ctx);
-    return await ctx.db
-      .query("joan_settings")
-      .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
-      .first();
+    return await ctx.runQuery(internal.queries.internalGetJoanSettings, args);
   },
 });
 
@@ -384,17 +534,25 @@ export const getQuestion = query({
   },
 });
 
-export const getResponsesByInterview = query({
+export const internalGetResponsesByInterview = internalQuery({
   args: { interviewId: v.string() },
   returns: v.array(v.any()),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const responses = await ctx.db
       .query("candidate_responses")
       .withIndex("by_interview", (q) => q.eq("interviewId", args.interviewId))
       .collect();
 
     return responses;
+  },
+});
+
+export const getResponsesByInterview = query({
+  args: { interviewId: v.string() },
+  returns: v.array(v.any()),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runQuery(internal.queries.internalGetResponsesByInterview, args);
   },
 });
 
@@ -442,16 +600,24 @@ export const getIntelligenceBrief = query({
   },
 });
 
-export const getBriefByCandidate = query({
+export const internalGetBriefByCandidate = internalQuery({
   args: { candidateId: v.id("hiring_pipeline") },
   returns: v.union(v.any(), v.null()),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     return await ctx.db
       .query("intelligence_briefs")
       .withIndex("by_candidate", (q) => q.eq("candidateId", args.candidateId))
       .order("desc")
       .first();
+  },
+});
+
+export const getBriefByCandidate = query({
+  args: { candidateId: v.id("hiring_pipeline") },
+  returns: v.union(v.any(), v.null()),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runQuery(internal.queries.internalGetBriefByCandidate, args);
   },
 });
 
@@ -472,12 +638,20 @@ export const getBriefsByCompany = query({
 // AUTOPILOT QUEUE QUERIES
 // ─────────────────────────────────────────────────────────────────
 
-export const getAutopilotItem = query({
+export const internalGetAutopilotItem = internalQuery({
   args: { itemId: v.id("autopilot_queue") },
   returns: v.union(v.any(), v.null()),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     return await ctx.db.get(args.itemId);
+  },
+});
+
+export const getAutopilotItem = query({
+  args: { itemId: v.id("autopilot_queue") },
+  returns: v.union(v.any(), v.null()),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runQuery(internal.queries.internalGetAutopilotItem, args);
   },
 });
 
@@ -496,11 +670,10 @@ export const getPendingAutopilotItems = query({
   },
 });
 
-export const getCompletedBriefsWithoutAutopilot = query({
+export const internalGetCompletedBriefsWithoutAutopilot = internalQuery({
   args: {},
   returns: v.array(v.any()),
   handler: async (ctx) => {
-    await requireAuth(ctx);
     const completedBriefs = await ctx.db
       .query("intelligence_briefs")
       .withIndex("by_status", (q) => q.eq("status", "complete"))
@@ -521,16 +694,33 @@ export const getCompletedBriefsWithoutAutopilot = query({
   },
 });
 
-export const getAutopilotItemByCandidate = query({
+export const getCompletedBriefsWithoutAutopilot = query({
+  args: {},
+  returns: v.array(v.any()),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runQuery(internal.queries.internalGetCompletedBriefsWithoutAutopilot, args);
+  },
+});
+
+export const internalGetAutopilotItemByCandidate = internalQuery({
   args: { candidateId: v.id("hiring_pipeline") },
   returns: v.union(v.any(), v.null()),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     return await ctx.db
       .query("autopilot_queue")
       .withIndex("by_candidate", (q) => q.eq("candidateId", args.candidateId))
       .order("desc")
       .first();
+  },
+});
+
+export const getAutopilotItemByCandidate = query({
+  args: { candidateId: v.id("hiring_pipeline") },
+  returns: v.union(v.any(), v.null()),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runQuery(internal.queries.internalGetAutopilotItemByCandidate, args);
   },
 });
 
@@ -719,7 +909,7 @@ export const getRecentSuggestedQuestions = query({
 // PIPELINE FUNNEL STATS
 // ─────────────────────────────────────────────────────────────────
 
-export const getPipelineFunnelStats = query({
+export const internalGetPipelineFunnelStats = internalQuery({
   args: { companyId: v.string() },
   returns: v.object({
     screening: v.number(),
@@ -731,7 +921,6 @@ export const getPipelineFunnelStats = query({
     total: v.number(),
   }),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const candidates = await ctx.db
       .query("hiring_pipeline")
       .withIndex("by_company", (q) => q.eq("companyId", args.companyId))
@@ -745,6 +934,23 @@ export const getPipelineFunnelStats = query({
     }
 
     return { ...counts, total: candidates.length };
+  },
+});
+
+export const getPipelineFunnelStats = query({
+  args: { companyId: v.string() },
+  returns: v.object({
+    screening: v.number(),
+    technical: v.number(),
+    final: v.number(),
+    offer: v.number(),
+    hired: v.number(),
+    rejected: v.number(),
+    total: v.number(),
+  }),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runQuery(internal.queries.internalGetPipelineFunnelStats, args);
   },
 });
 
@@ -788,7 +994,7 @@ export const getEmailTemplates = query({
 // RECENT JOAN ACTIVITY (for notification feed)
 // ─────────────────────────────────────────────────────────────────
 
-export const getRecentJoanNotifications = query({
+export const internalGetRecentJoanNotifications = internalQuery({
   args: {
     companyId: v.string(),
     since: v.number(),
@@ -804,7 +1010,6 @@ export const getRecentJoanNotifications = query({
     })
   ),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const activities = await ctx.db
       .query("joan_activity")
       .withIndex("by_company_timestamp", (q) =>
@@ -822,6 +1027,27 @@ export const getRecentJoanNotifications = query({
         success: a.success,
         timestamp: a.timestamp,
       }));
+  },
+});
+
+export const getRecentJoanNotifications = query({
+  args: {
+    companyId: v.string(),
+    since: v.number(),
+  },
+  returns: v.array(
+    v.object({
+      _id: v.id("joan_activity"),
+      action: v.string(),
+      description: v.string(),
+      candidateId: v.optional(v.string()),
+      success: v.boolean(),
+      timestamp: v.number(),
+    })
+  ),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runQuery(internal.queries.internalGetRecentJoanNotifications, args);
   },
 });
 

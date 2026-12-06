@@ -2,7 +2,7 @@
 
 import { v } from "convex/values";
 import { action, internalAction } from "../_generated/server";
-import { internal, api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import { sendEmail } from "../lib/emailService";
 
 /**
@@ -57,7 +57,7 @@ export const sendDeadlineReminders = internalAction({
       for (const item of itemsNeedingReminders) {
         try {
           // Get candidate details for email
-          const candidate = await ctx.runQuery(api.queries.getCandidateByInterview, {
+          const candidate = await ctx.runQuery(internal.queries.internalGetCandidateByInterview, {
             interviewId: item.interviewId,
           });
 
@@ -84,12 +84,12 @@ export const sendDeadlineReminders = internalAction({
           console.log(`Sent reminder email to ${candidate.candidateEmail} (Message ID: ${emailResult.messageId})`);
 
           // Mark reminder as sent
-          await ctx.runMutation(api.mutations.markReminderSent, {
+          await ctx.runMutation(internal.mutations.internalMarkReminderSent, {
             actionItemId: item._id,
           });
 
           // Log Joan's activity
-          await ctx.runMutation(api.mutations.logJoanActivity, {
+          await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
             companyId: item.companyId,
             interviewId: item.interviewId,
             candidateId: item.candidateId,
@@ -112,7 +112,7 @@ export const sendDeadlineReminders = internalAction({
           console.error(`Failed to send reminder for action item ${item._id}:`, error);
 
           // Log failure
-          await ctx.runMutation(api.mutations.logJoanActivity, {
+          await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
             companyId: item.companyId,
             interviewId: item.interviewId,
             candidateId: item.candidateId,

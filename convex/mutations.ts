@@ -33,7 +33,7 @@ export const internalUpdateCandidateResponse = internalMutation({
 // HIRING PIPELINE MUTATIONS
 // ─────────────────────────────────────────────────────────────────
 
-export const createCandidate = mutation({
+export const internalCreateCandidate = internalMutation({
   args: {
     interviewId: v.string(),
     candidateName: v.string(),
@@ -56,7 +56,6 @@ export const createCandidate = mutation({
   },
   returns: v.id("hiring_pipeline"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const now = Date.now();
     const id = await ctx.db.insert("hiring_pipeline", {
       interviewId: args.interviewId,
@@ -110,7 +109,35 @@ export const createCandidate = mutation({
   },
 });
 
-export const moveCandidateStage = mutation({
+export const createCandidate = mutation({
+  args: {
+    interviewId: v.string(),
+    candidateName: v.string(),
+    candidateEmail: v.string(),
+    position: v.string(),
+    companyId: v.string(),
+    stage: v.optional(v.union(
+      v.literal("screening"),
+      v.literal("technical"),
+      v.literal("final"),
+      v.literal("offer"),
+      v.literal("hired"),
+      v.literal("rejected")
+    )),
+    movedBy: v.optional(v.union(v.literal("joan"), v.literal("manual"))),
+    linkedinUrl: v.optional(v.string()),
+    githubUrl: v.optional(v.string()),
+    resumeText: v.optional(v.string()),
+    resumeUrl: v.optional(v.string()),
+  },
+  returns: v.id("hiring_pipeline"),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalCreateCandidate, args);
+  },
+});
+
+export const internalMoveCandidateStage = internalMutation({
   args: {
     candidateId: v.id("hiring_pipeline"),
     newStage: v.union(
@@ -126,7 +153,6 @@ export const moveCandidateStage = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const candidate = await ctx.db.get(args.candidateId);
     if (!candidate) throw new Error("Candidate not found");
 
@@ -154,7 +180,28 @@ export const moveCandidateStage = mutation({
   },
 });
 
-export const enrichCandidate = mutation({
+export const moveCandidateStage = mutation({
+  args: {
+    candidateId: v.id("hiring_pipeline"),
+    newStage: v.union(
+      v.literal("screening"),
+      v.literal("technical"),
+      v.literal("final"),
+      v.literal("offer"),
+      v.literal("hired"),
+      v.literal("rejected")
+    ),
+    movedBy: v.union(v.literal("joan"), v.literal("manual")),
+    skipEmail: v.optional(v.boolean()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalMoveCandidateStage, args);
+  },
+});
+
+export const internalEnrichCandidate = internalMutation({
   args: {
     candidateId: v.id("hiring_pipeline"),
     linkedinUrl: v.optional(v.string()),
@@ -164,7 +211,6 @@ export const enrichCandidate = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     await ctx.db.patch(args.candidateId, {
       linkedinUrl: args.linkedinUrl,
       githubUrl: args.githubUrl,
@@ -176,11 +222,26 @@ export const enrichCandidate = mutation({
   },
 });
 
+export const enrichCandidate = mutation({
+  args: {
+    candidateId: v.id("hiring_pipeline"),
+    linkedinUrl: v.optional(v.string()),
+    githubUrl: v.optional(v.string()),
+    skills: v.optional(v.array(v.string())),
+    experience: v.optional(v.string()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalEnrichCandidate, args);
+  },
+});
+
 // ─────────────────────────────────────────────────────────────────
 // ACTION ITEMS MUTATIONS
 // ─────────────────────────────────────────────────────────────────
 
-export const createActionItem = mutation({
+export const internalCreateActionItem = internalMutation({
   args: {
     interviewId: v.string(),
     candidateId: v.optional(v.id("hiring_pipeline")),
@@ -206,7 +267,6 @@ export const createActionItem = mutation({
   },
   returns: v.id("action_items"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const now = Date.now();
     const actionItemId = await ctx.db.insert("action_items", {
       interviewId: args.interviewId,
@@ -239,6 +299,37 @@ export const createActionItem = mutation({
     }
 
     return actionItemId;
+  },
+});
+
+export const createActionItem = mutation({
+  args: {
+    interviewId: v.string(),
+    candidateId: v.optional(v.id("hiring_pipeline")),
+    companyId: v.string(),
+    title: v.string(),
+    description: v.optional(v.string()),
+    type: v.union(
+      v.literal("reference_check"),
+      v.literal("follow_up"),
+      v.literal("decision"),
+      v.literal("documentation"),
+      v.literal("other")
+    ),
+    priority: v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high"),
+      v.literal("urgent")
+    ),
+    dueDate: v.optional(v.number()),
+    confidence: v.number(),
+    transcriptTimestamp: v.optional(v.string()),
+  },
+  returns: v.id("action_items"),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalCreateActionItem, args);
   },
 });
 
@@ -281,13 +372,12 @@ export const updateActionItemStatus = mutation({
   },
 });
 
-export const markReminderSent = mutation({
+export const internalMarkReminderSent = internalMutation({
   args: {
     actionItemId: v.id("action_items"),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     await ctx.db.patch(args.actionItemId, {
       reminderSent: true,
       reminderSentAt: Date.now(),
@@ -296,9 +386,74 @@ export const markReminderSent = mutation({
   },
 });
 
+export const markReminderSent = mutation({
+  args: {
+    actionItemId: v.id("action_items"),
+  },
+  returns: v.null(),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalMarkReminderSent, args);
+  },
+});
+
 // ─────────────────────────────────────────────────────────────────
 // EMAIL THREADS MUTATIONS
 // ─────────────────────────────────────────────────────────────────
+
+export const internalCreateEmailThread = internalMutation({
+  args: {
+    candidateId: v.optional(v.id("hiring_pipeline")),
+    companyId: v.string(),
+    from: v.string(),
+    to: v.string(),
+    subject: v.string(),
+    body: v.string(),
+    bodyHtml: v.optional(v.string()),
+    threadId: v.string(),
+    messageId: v.string(),
+    inReplyTo: v.optional(v.string()),
+    routingConfidence: v.number(),
+    routingReason: v.string(),
+    emailType: v.optional(v.union(
+      v.literal("scheduling"),
+      v.literal("follow_up"),
+      v.literal("reference"),
+      v.literal("offer"),
+      v.literal("rejection"),
+      v.literal("question"),
+      v.literal("other")
+    )),
+    requiresAction: v.boolean(),
+    suggestedActionItem: v.optional(v.string()),
+  },
+  returns: v.id("email_threads"),
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    return await ctx.db.insert("email_threads", {
+      candidateId: args.candidateId,
+      companyId: args.companyId,
+      from: args.from,
+      to: args.to,
+      subject: args.subject,
+      body: args.body,
+      bodyHtml: args.bodyHtml,
+      threadId: args.threadId,
+      messageId: args.messageId,
+      inReplyTo: args.inReplyTo,
+      routedBy: "joan",
+      routingConfidence: args.routingConfidence,
+      routingReason: args.routingReason,
+      emailType: args.emailType,
+      requiresAction: args.requiresAction,
+      suggestedActionItem: args.suggestedActionItem,
+      read: false,
+      replied: false,
+      receivedAt: now,
+      createdAt: now,
+    });
+  },
+});
 
 export const createEmailThread = mutation({
   args: {
@@ -327,31 +482,9 @@ export const createEmailThread = mutation({
     suggestedActionItem: v.optional(v.string()),
   },
   returns: v.id("email_threads"),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<unknown> => {
     await requireAuth(ctx);
-    const now = Date.now();
-    return await ctx.db.insert("email_threads", {
-      candidateId: args.candidateId,
-      companyId: args.companyId,
-      from: args.from,
-      to: args.to,
-      subject: args.subject,
-      body: args.body,
-      bodyHtml: args.bodyHtml,
-      threadId: args.threadId,
-      messageId: args.messageId,
-      inReplyTo: args.inReplyTo,
-      routedBy: "joan",
-      routingConfidence: args.routingConfidence,
-      routingReason: args.routingReason,
-      emailType: args.emailType,
-      requiresAction: args.requiresAction,
-      suggestedActionItem: args.suggestedActionItem,
-      read: false,
-      replied: false,
-      receivedAt: now,
-      createdAt: now,
-    });
+    return await ctx.runMutation(internal.mutations.internalCreateEmailThread, args);
   },
 });
 
@@ -527,7 +660,7 @@ export const updateInterviewScores = mutation({
 // JOAN ACTIVITY MUTATIONS
 // ─────────────────────────────────────────────────────────────────
 
-export const logJoanActivity = mutation({
+export const internalLogJoanActivity = internalMutation({
   args: {
     companyId: v.string(),
     interviewId: v.optional(v.string()),
@@ -550,7 +683,6 @@ export const logJoanActivity = mutation({
   },
   returns: v.id("joan_activity"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     return await ctx.db.insert("joan_activity", {
       companyId: args.companyId,
       interviewId: args.interviewId,
@@ -562,6 +694,34 @@ export const logJoanActivity = mutation({
       errorMessage: args.errorMessage,
       timestamp: Date.now(),
     });
+  },
+});
+
+export const logJoanActivity = mutation({
+  args: {
+    companyId: v.string(),
+    interviewId: v.optional(v.string()),
+    candidateId: v.optional(v.id("hiring_pipeline")),
+    action: v.union(
+      v.literal("extracted_action_items"),
+      v.literal("routed_email"),
+      v.literal("moved_pipeline_stage"),
+      v.literal("sent_reminder"),
+      v.literal("sent_status_email"),
+      v.literal("created_from_email"),
+      v.literal("enriched_candidate"),
+      v.literal("flagged_risk"),
+      v.literal("created_note")
+    ),
+    description: v.string(),
+    details: v.optional(v.any()),
+    success: v.boolean(),
+    errorMessage: v.optional(v.string()),
+  },
+  returns: v.id("joan_activity"),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalLogJoanActivity, args);
   },
 });
 
@@ -596,6 +756,64 @@ export const createIntelligenceBrief = mutation({
       createdAt: now,
       updatedAt: now,
     });
+  },
+});
+
+export const internalUpdateIntelligenceBrief = internalMutation({
+  args: {
+    briefId: v.id("intelligence_briefs"),
+    webPresence: v.optional(v.object({
+      linkedinSummary: v.optional(v.string()),
+      githubSummary: v.optional(v.string()),
+      personalSites: v.optional(v.array(v.string())),
+      publications: v.optional(v.array(v.string())),
+      credentialFlags: v.optional(v.array(v.string())),
+      rawSkills: v.optional(v.array(v.string())),
+      experience: v.optional(v.string()),
+    })),
+    memoryContext: v.optional(v.object({
+      priorInteractions: v.optional(v.string()),
+      similarCandidates: v.optional(v.string()),
+      teamPreferences: v.optional(v.string()),
+      relevantHistory: v.optional(v.string()),
+      citedSources: v.optional(v.array(v.string())),
+    })),
+    synthesis: v.optional(v.object({
+      summary: v.string(),
+      strengths: v.array(v.string()),
+      risks: v.array(v.string()),
+      customQuestions: v.array(v.object({
+        question: v.string(),
+        rationale: v.string(),
+        targetGap: v.string(),
+      })),
+      confidenceScore: v.number(),
+      recommendation: v.union(
+        v.literal("advance"),
+        v.literal("review"),
+        v.literal("reject")
+      ),
+    })),
+    cotalRegistered: v.optional(v.boolean()),
+    cotalAgentId: v.optional(v.string()),
+    sources: v.optional(v.array(v.string())),
+    pipelineDurationMs: v.optional(v.number()),
+    status: v.optional(v.union(
+      v.literal("pending"),
+      v.literal("running"),
+      v.literal("complete"),
+      v.literal("failed")
+    )),
+    errorMessage: v.optional(v.string()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { briefId, ...updates } = args;
+    const filtered: Record<string, unknown> = { updatedAt: Date.now() };
+    for (const [k, val] of Object.entries(updates)) {
+      if (val !== undefined) filtered[k] = val;
+    }
+    await ctx.db.patch(briefId, filtered);
   },
 });
 
@@ -647,14 +865,9 @@ export const updateIntelligenceBrief = mutation({
     errorMessage: v.optional(v.string()),
   },
   returns: v.null(),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<unknown> => {
     await requireAuth(ctx);
-    const { briefId, ...updates } = args;
-    const filtered: Record<string, unknown> = { updatedAt: Date.now() };
-    for (const [k, val] of Object.entries(updates)) {
-      if (val !== undefined) filtered[k] = val;
-    }
-    await ctx.db.patch(briefId, filtered);
+    return await ctx.runMutation(internal.mutations.internalUpdateIntelligenceBrief, args);
   },
 });
 
@@ -662,7 +875,7 @@ export const updateIntelligenceBrief = mutation({
 // AUTOPILOT QUEUE MUTATIONS
 // ─────────────────────────────────────────────────────────────────
 
-export const createAutopilotItem = mutation({
+export const internalCreateAutopilotItem = internalMutation({
   args: {
     candidateId: v.id("hiring_pipeline"),
     companyId: v.string(),
@@ -679,7 +892,6 @@ export const createAutopilotItem = mutation({
   },
   returns: v.id("autopilot_queue"),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const now = Date.now();
     return await ctx.db.insert("autopilot_queue", {
       candidateId: args.candidateId,
@@ -697,7 +909,29 @@ export const createAutopilotItem = mutation({
   },
 });
 
-export const resolveAutopilotItem = mutation({
+export const createAutopilotItem = mutation({
+  args: {
+    candidateId: v.id("hiring_pipeline"),
+    companyId: v.string(),
+    briefId: v.id("intelligence_briefs"),
+    recommendation: v.union(
+      v.literal("advance"),
+      v.literal("review"),
+      v.literal("reject")
+    ),
+    confidenceScore: v.number(),
+    evidenceSummary: v.string(),
+    draftEmailSubject: v.optional(v.string()),
+    draftEmailBody: v.optional(v.string()),
+  },
+  returns: v.id("autopilot_queue"),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalCreateAutopilotItem, args);
+  },
+});
+
+export const internalResolveAutopilotItem = internalMutation({
   args: {
     itemId: v.id("autopilot_queue"),
     status: v.union(
@@ -710,7 +944,6 @@ export const resolveAutopilotItem = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const now = Date.now();
     await ctx.db.patch(args.itemId, {
       status: args.status,
@@ -725,6 +958,24 @@ export const resolveAutopilotItem = mutation({
       internal.actions.executeAutopilotDecision.executeAutopilotDecision,
       { itemId: args.itemId }
     );
+  },
+});
+
+export const resolveAutopilotItem = mutation({
+  args: {
+    itemId: v.id("autopilot_queue"),
+    status: v.union(
+      v.literal("approved"),
+      v.literal("rejected"),
+      v.literal("modified")
+    ),
+    decidedBy: v.string(),
+    modifiedAction: v.optional(v.string()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args): Promise<unknown> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalResolveAutopilotItem, args);
   },
 });
 

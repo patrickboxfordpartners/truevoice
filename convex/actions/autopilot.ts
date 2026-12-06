@@ -27,14 +27,14 @@ export const runAutopilotSweep = internalAction({
     skipped: v.number(),
   }),
   handler: async (ctx) => {
-    const briefs = await ctx.runQuery(api.queries.getCompletedBriefsWithoutAutopilot);
+    const briefs = await ctx.runQuery(internal.queries.internalGetCompletedBriefsWithoutAutopilot);
 
     let processed = 0;
     let queued = 0;
     let skipped = 0;
 
     for (const brief of briefs) {
-      const settings = await ctx.runQuery(api.queries.getJoanSettings, {
+      const settings = await ctx.runQuery(internal.queries.internalGetJoanSettings, {
         companyId: brief.companyId,
       });
 
@@ -52,7 +52,7 @@ export const runAutopilotSweep = internalAction({
       const score = brief.synthesis?.confidenceScore ?? 0;
       const recommendation = classifyRecommendation(score, advanceThreshold, rejectThreshold);
 
-      const candidate = await ctx.runQuery(api.queries.getCandidateById, {
+      const candidate = await ctx.runQuery(internal.queries.internalGetCandidateById, {
         candidateId: brief.candidateId,
       });
       if (!candidate) {
@@ -66,7 +66,7 @@ export const runAutopilotSweep = internalAction({
         ? buildIntelligentDraftEmail(candidate, recommendation, brief, companyName)
         : undefined;
 
-      await ctx.runMutation(api.mutations.createAutopilotItem, {
+      await ctx.runMutation(internal.mutations.internalCreateAutopilotItem, {
         candidateId: brief.candidateId,
         companyId: brief.companyId,
         briefId: brief._id,
@@ -77,7 +77,7 @@ export const runAutopilotSweep = internalAction({
         draftEmailBody: draftEmail?.body,
       });
 
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: brief.companyId,
         candidateId: brief.candidateId,
         action: "flagged_risk",
@@ -223,14 +223,14 @@ export const reassessCandidate = action({
     error: v.optional(v.string()),
   }),
   handler: async (ctx, args) => {
-    const existingItem = await ctx.runQuery(api.queries.getAutopilotItemByCandidate, {
+    const existingItem = await ctx.runQuery(internal.queries.internalGetAutopilotItemByCandidate, {
       candidateId: args.candidateId,
     });
     if (existingItem && existingItem.status === "pending") {
       return { success: false, error: "Pending autopilot item already exists" };
     }
 
-    const brief = await ctx.runQuery(api.queries.getBriefByCandidate, {
+    const brief = await ctx.runQuery(internal.queries.internalGetBriefByCandidate, {
       candidateId: args.candidateId,
     });
 
@@ -241,12 +241,12 @@ export const reassessCandidate = action({
       };
     }
 
-    const candidate = await ctx.runQuery(api.queries.getCandidateById, {
+    const candidate = await ctx.runQuery(internal.queries.internalGetCandidateById, {
       candidateId: args.candidateId,
     });
     if (!candidate) return { success: false, error: "Candidate not found" };
 
-    const settings = await ctx.runQuery(api.queries.getJoanSettings, {
+    const settings = await ctx.runQuery(internal.queries.internalGetJoanSettings, {
       companyId: candidate.companyId,
     });
     const advanceThreshold = settings?.advanceThreshold ?? DEFAULT_ADVANCE_THRESHOLD;
@@ -261,7 +261,7 @@ export const reassessCandidate = action({
       ? buildIntelligentDraftEmail(candidate, recommendation, brief, companyName)
       : undefined;
 
-    await ctx.runMutation(api.mutations.createAutopilotItem, {
+    await ctx.runMutation(internal.mutations.internalCreateAutopilotItem, {
       candidateId: args.candidateId,
       companyId: candidate.companyId,
       briefId: brief._id,

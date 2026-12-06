@@ -2,7 +2,7 @@
 
 import { v } from "convex/values";
 import { action } from "../_generated/server";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 
 /**
  * Joan's Resume Cross-Reference Action
@@ -94,7 +94,7 @@ export const crossReferenceResume = action({
       }
 
       // Get candidate details for logging
-      const candidate = await ctx.runQuery(api.queries.getCandidateById, {
+      const candidate = await ctx.runQuery(internal.queries.internalGetCandidateById, {
         candidateId: args.candidateId,
       });
 
@@ -107,7 +107,7 @@ export const crossReferenceResume = action({
       );
 
       // Log Joan's activity
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: candidate?.companyId ?? "unknown",
         candidateId: args.candidateId,
         action: "extracted_action_items", // Reusing for now
@@ -125,7 +125,7 @@ export const crossReferenceResume = action({
     } catch (error) {
       console.error("Failed to cross-reference resume:", error);
 
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: "unknown",
         candidateId: args.candidateId,
         action: "extracted_action_items",

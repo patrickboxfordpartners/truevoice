@@ -2,7 +2,7 @@
 
 import { v } from "convex/values";
 import { action } from "../_generated/server";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 
 /**
  * Joan's OpenAI Action Item Extractor
@@ -55,14 +55,14 @@ export const extractActionItems = action({
       );
 
       // Get candidate from hiring pipeline (if exists)
-      const candidate = await ctx.runQuery(api.queries.getCandidateByInterview, {
+      const candidate = await ctx.runQuery(internal.queries.internalGetCandidateByInterview, {
         interviewId: args.interviewId,
       });
 
       // Store extracted items in Convex
       let createdCount = 0;
       for (const item of items) {
-        await ctx.runMutation(api.mutations.createActionItem, {
+        await ctx.runMutation(internal.mutations.internalCreateActionItem, {
           interviewId: args.interviewId,
           candidateId: candidate?._id,
           companyId: candidate?.companyId ?? "unknown",
@@ -78,7 +78,7 @@ export const extractActionItems = action({
       }
 
       // Log Joan's activity
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: candidate?.companyId ?? "unknown",
         interviewId: args.interviewId,
         candidateId: candidate?._id,
@@ -96,7 +96,7 @@ export const extractActionItems = action({
       console.error("Failed to extract action items:", error);
 
       // Log failure
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: "unknown",
         interviewId: args.interviewId,
         action: "extracted_action_items",
