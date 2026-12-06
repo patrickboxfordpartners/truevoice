@@ -2,7 +2,7 @@
 
 import { v } from "convex/values";
 import { internalAction } from "../_generated/server";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 
 export const sendSlackNotification = internalAction({
   args: {
@@ -16,7 +16,7 @@ export const sendSlackNotification = internalAction({
     error: v.optional(v.string()),
   }),
   handler: async (ctx, args) => {
-    const settings = await ctx.runQuery(api.queries.getJoanSettings, {
+    const settings = await ctx.runQuery(internal.queries.internalGetJoanSettings, {
       companyId: args.companyId,
     });
 

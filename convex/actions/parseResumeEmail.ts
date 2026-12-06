@@ -1,8 +1,8 @@
 "use node";
 
 import { v } from "convex/values";
-import { action } from "../_generated/server";
-import { api } from "../_generated/api";
+import { internalAction } from "../_generated/server";
+import { api, internal } from "../_generated/api";
 
 /**
  * Parse Resume Forwarding Emails
@@ -24,7 +24,7 @@ interface ParsedCandidate {
   githubUrl?: string;
 }
 
-export const parseResumeEmail = action({
+export const parseResumeEmail = internalAction({
   args: {
     emailFrom: v.string(), // Who forwarded it
     emailSubject: v.string(),
@@ -65,7 +65,7 @@ export const parseResumeEmail = action({
       }
 
       // Create pipeline entry
-      const candidateId = await ctx.runMutation(api.mutations.createCandidate, {
+      const candidateId = await ctx.runMutation(internal.mutations.internalCreateCandidate, {
         interviewId: `resume-${Date.now()}`, // Generate unique ID
         candidateName: candidate.name,
         candidateEmail: candidate.email,
@@ -81,7 +81,7 @@ export const parseResumeEmail = action({
       console.log(`Created candidate: ${candidate.name} (${candidateId})`);
 
       // Log Joan activity
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: "demo-company",
         candidateId,
         action: "created_from_email",

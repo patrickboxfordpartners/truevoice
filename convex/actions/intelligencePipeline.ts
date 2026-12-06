@@ -86,30 +86,30 @@ export const runIntelligencePipeline = internalAction({
     const sources: string[] = [];
 
     try {
-      await ctx.runMutation(api.mutations.updateIntelligenceBrief, {
+      await ctx.runMutation(internal.mutations.internalUpdateIntelligenceBrief, {
         briefId: args.briefId,
         status: "running",
       });
 
       // Invalidate any stale pending autopilot item for this candidate
-      const existingItem = await ctx.runQuery(api.queries.getAutopilotItemByCandidate, {
+      const existingItem = await ctx.runQuery(internal.queries.internalGetAutopilotItemByCandidate, {
         candidateId: args.candidateId,
       });
       if (existingItem && existingItem.status === "pending") {
-        await ctx.runMutation(api.mutations.resolveAutopilotItem, {
+        await ctx.runMutation(internal.mutations.internalResolveAutopilotItem, {
           itemId: existingItem._id,
           status: "rejected",
           decidedBy: "joan-pipeline-rerun",
         });
       }
 
-      const candidate = await ctx.runQuery(api.queries.getCandidateById, {
+      const candidate = await ctx.runQuery(internal.queries.internalGetCandidateById, {
         candidateId: args.candidateId,
       });
       if (!candidate) throw new Error("Candidate not found");
 
       // ── Stage 0: Fetch interview scores ─────────────────────────
-      const interviewScores = await ctx.runQuery(api.queries.getInterviewScores, {
+      const interviewScores = await ctx.runQuery(internal.queries.internalGetInterviewScores, {
         interviewId: candidate.interviewId,
       });
       if (interviewScores) {
@@ -216,7 +216,7 @@ export const runIntelligencePipeline = internalAction({
       // ── Persist results ─────────────────────────────────────────
       const durationMs = Date.now() - startTime;
 
-      await ctx.runMutation(api.mutations.updateIntelligenceBrief, {
+      await ctx.runMutation(internal.mutations.internalUpdateIntelligenceBrief, {
         briefId: args.briefId,
         webPresence,
         memoryContext,
@@ -230,7 +230,7 @@ export const runIntelligencePipeline = internalAction({
 
       // Also update the candidate record with enrichment data
       if (webPresence) {
-        await ctx.runMutation(api.mutations.enrichCandidate, {
+        await ctx.runMutation(internal.mutations.internalEnrichCandidate, {
           candidateId: args.candidateId,
           linkedinUrl: candidate.linkedinUrl,
           githubUrl: candidate.githubUrl,
@@ -240,7 +240,7 @@ export const runIntelligencePipeline = internalAction({
       }
 
       // Log Joan's activity
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: candidate.companyId,
         candidateId: args.candidateId,
         action: "enriched_candidate",
@@ -266,7 +266,7 @@ export const runIntelligencePipeline = internalAction({
       const durationMs = Date.now() - startTime;
       const message = error instanceof Error ? error.message : String(error);
 
-      await ctx.runMutation(api.mutations.updateIntelligenceBrief, {
+      await ctx.runMutation(internal.mutations.internalUpdateIntelligenceBrief, {
         briefId: args.briefId,
         sources,
         pipelineDurationMs: durationMs,
@@ -274,11 +274,11 @@ export const runIntelligencePipeline = internalAction({
         errorMessage: message,
       });
 
-      const candidate = await ctx.runQuery(api.queries.getCandidateById, {
+      const candidate = await ctx.runQuery(internal.queries.internalGetCandidateById, {
         candidateId: args.candidateId,
       });
 
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: candidate?.companyId ?? "unknown",
         candidateId: args.candidateId,
         action: "enriched_candidate",

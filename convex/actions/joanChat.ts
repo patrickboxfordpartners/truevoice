@@ -2,7 +2,8 @@
 
 import { v } from "convex/values";
 import { action } from "../_generated/server";
-import { api } from "../_generated/api";
+import { requireAuth } from "../lib/requireAuth";
+import { api, internal } from "../_generated/api";
 
 export const chat = action({
   args: {
@@ -17,15 +18,16 @@ export const chat = action({
   },
   returns: v.string(),
   handler: async (ctx, args) => {
-    const candidates = await ctx.runQuery(api.queries.getCandidatesByCompany, {
+    await requireAuth(ctx);
+    const candidates = await ctx.runQuery(internal.queries.internalGetCandidatesByCompany, {
       companyId: args.companyId,
     });
 
-    const funnelStats = await ctx.runQuery(api.queries.getPipelineFunnelStats, {
+    const funnelStats = await ctx.runQuery(internal.queries.internalGetPipelineFunnelStats, {
       companyId: args.companyId,
     });
 
-    const recentActivity = await ctx.runQuery(api.queries.getRecentJoanNotifications, {
+    const recentActivity = await ctx.runQuery(internal.queries.internalGetRecentJoanNotifications, {
       companyId: args.companyId,
       since: Date.now() - 7 * 24 * 60 * 60 * 1000,
     });

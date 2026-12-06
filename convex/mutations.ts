@@ -1,6 +1,8 @@
 import { v } from "convex/values";
+import type { Infer } from "convex/values";
 import { mutation, internalMutation } from "./_generated/server";
 import { api, internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { requireAuth } from "./lib/requireAuth";
 
 export const internalUpdateCandidateResponse = internalMutation({
@@ -33,8 +35,7 @@ export const internalUpdateCandidateResponse = internalMutation({
 // HIRING PIPELINE MUTATIONS
 // ─────────────────────────────────────────────────────────────────
 
-export const createCandidate = mutation({
-  args: {
+const createCandidateArgs = {
     interviewId: v.string(),
     candidateName: v.string(),
     candidateEmail: v.string(),
@@ -53,10 +54,13 @@ export const createCandidate = mutation({
     githubUrl: v.optional(v.string()),
     resumeText: v.optional(v.string()),
     resumeUrl: v.optional(v.string()),
-  },
-  returns: v.id("hiring_pipeline"),
+  };
+const createCandidateReturns = v.id("hiring_pipeline");
+
+export const internalCreateCandidate = internalMutation({
+  args: createCandidateArgs,
+  returns: createCandidateReturns,
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const now = Date.now();
     const id = await ctx.db.insert("hiring_pipeline", {
       interviewId: args.interviewId,
@@ -110,8 +114,16 @@ export const createCandidate = mutation({
   },
 });
 
-export const moveCandidateStage = mutation({
-  args: {
+export const createCandidate = mutation({
+  args: createCandidateArgs,
+  returns: createCandidateReturns,
+  handler: async (ctx, args): Promise<Infer<typeof createCandidateReturns>> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalCreateCandidate, args);
+  },
+});
+
+const moveCandidateStageArgs = {
     candidateId: v.id("hiring_pipeline"),
     newStage: v.union(
       v.literal("screening"),
@@ -123,10 +135,13 @@ export const moveCandidateStage = mutation({
     ),
     movedBy: v.union(v.literal("joan"), v.literal("manual")),
     skipEmail: v.optional(v.boolean()),
-  },
-  returns: v.null(),
+  };
+const moveCandidateStageReturns = v.null();
+
+export const internalMoveCandidateStage = internalMutation({
+  args: moveCandidateStageArgs,
+  returns: moveCandidateStageReturns,
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const candidate = await ctx.db.get(args.candidateId);
     if (!candidate) throw new Error("Candidate not found");
 
@@ -141,7 +156,7 @@ export const moveCandidateStage = mutation({
     });
 
     if (!args.skipEmail) {
-      await ctx.scheduler.runAfter(0, api.actions.sendStageChangeEmail.sendStageChangeEmail, {
+      await ctx.scheduler.runAfter(0, internal.actions.sendStageChangeEmail.sendStageChangeEmail, {
         candidateId: args.candidateId,
         candidateName: candidate.candidateName,
         candidateEmail: candidate.candidateEmail,
@@ -154,17 +169,28 @@ export const moveCandidateStage = mutation({
   },
 });
 
-export const enrichCandidate = mutation({
-  args: {
+export const moveCandidateStage = mutation({
+  args: moveCandidateStageArgs,
+  returns: moveCandidateStageReturns,
+  handler: async (ctx, args): Promise<Infer<typeof moveCandidateStageReturns>> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalMoveCandidateStage, args);
+  },
+});
+
+const enrichCandidateArgs = {
     candidateId: v.id("hiring_pipeline"),
     linkedinUrl: v.optional(v.string()),
     githubUrl: v.optional(v.string()),
     skills: v.optional(v.array(v.string())),
     experience: v.optional(v.string()),
-  },
-  returns: v.null(),
+  };
+const enrichCandidateReturns = v.null();
+
+export const internalEnrichCandidate = internalMutation({
+  args: enrichCandidateArgs,
+  returns: enrichCandidateReturns,
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     await ctx.db.patch(args.candidateId, {
       linkedinUrl: args.linkedinUrl,
       githubUrl: args.githubUrl,
@@ -176,12 +202,20 @@ export const enrichCandidate = mutation({
   },
 });
 
+export const enrichCandidate = mutation({
+  args: enrichCandidateArgs,
+  returns: enrichCandidateReturns,
+  handler: async (ctx, args): Promise<Infer<typeof enrichCandidateReturns>> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalEnrichCandidate, args);
+  },
+});
+
 // ─────────────────────────────────────────────────────────────────
 // ACTION ITEMS MUTATIONS
 // ─────────────────────────────────────────────────────────────────
 
-export const createActionItem = mutation({
-  args: {
+const createActionItemArgs = {
     interviewId: v.string(),
     candidateId: v.optional(v.id("hiring_pipeline")),
     companyId: v.string(),
@@ -203,10 +237,13 @@ export const createActionItem = mutation({
     dueDate: v.optional(v.number()),
     confidence: v.number(),
     transcriptTimestamp: v.optional(v.string()),
-  },
-  returns: v.id("action_items"),
+  };
+const createActionItemReturns = v.id("action_items");
+
+export const internalCreateActionItem = internalMutation({
+  args: createActionItemArgs,
+  returns: createActionItemReturns,
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const now = Date.now();
     const actionItemId = await ctx.db.insert("action_items", {
       interviewId: args.interviewId,
@@ -239,6 +276,15 @@ export const createActionItem = mutation({
     }
 
     return actionItemId;
+  },
+});
+
+export const createActionItem = mutation({
+  args: createActionItemArgs,
+  returns: createActionItemReturns,
+  handler: async (ctx, args): Promise<Infer<typeof createActionItemReturns>> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalCreateActionItem, args);
   },
 });
 
@@ -281,13 +327,15 @@ export const updateActionItemStatus = mutation({
   },
 });
 
-export const markReminderSent = mutation({
-  args: {
+const markReminderSentArgs = {
     actionItemId: v.id("action_items"),
-  },
-  returns: v.null(),
+  };
+const markReminderSentReturns = v.null();
+
+export const internalMarkReminderSent = internalMutation({
+  args: markReminderSentArgs,
+  returns: markReminderSentReturns,
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     await ctx.db.patch(args.actionItemId, {
       reminderSent: true,
       reminderSentAt: Date.now(),
@@ -296,12 +344,20 @@ export const markReminderSent = mutation({
   },
 });
 
+export const markReminderSent = mutation({
+  args: markReminderSentArgs,
+  returns: markReminderSentReturns,
+  handler: async (ctx, args): Promise<Infer<typeof markReminderSentReturns>> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalMarkReminderSent, args);
+  },
+});
+
 // ─────────────────────────────────────────────────────────────────
 // EMAIL THREADS MUTATIONS
 // ─────────────────────────────────────────────────────────────────
 
-export const createEmailThread = mutation({
-  args: {
+const createEmailThreadArgs = {
     candidateId: v.optional(v.id("hiring_pipeline")),
     companyId: v.string(),
     from: v.string(),
@@ -325,10 +381,13 @@ export const createEmailThread = mutation({
     )),
     requiresAction: v.boolean(),
     suggestedActionItem: v.optional(v.string()),
-  },
-  returns: v.id("email_threads"),
+  };
+const createEmailThreadReturns = v.id("email_threads");
+
+export const internalCreateEmailThread = internalMutation({
+  args: createEmailThreadArgs,
+  returns: createEmailThreadReturns,
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const now = Date.now();
     return await ctx.db.insert("email_threads", {
       candidateId: args.candidateId,
@@ -352,6 +411,15 @@ export const createEmailThread = mutation({
       receivedAt: now,
       createdAt: now,
     });
+  },
+});
+
+export const createEmailThread = mutation({
+  args: createEmailThreadArgs,
+  returns: createEmailThreadReturns,
+  handler: async (ctx, args): Promise<Infer<typeof createEmailThreadReturns>> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalCreateEmailThread, args);
   },
 });
 
@@ -527,8 +595,7 @@ export const updateInterviewScores = mutation({
 // JOAN ACTIVITY MUTATIONS
 // ─────────────────────────────────────────────────────────────────
 
-export const logJoanActivity = mutation({
-  args: {
+const logJoanActivityArgs = {
     companyId: v.string(),
     interviewId: v.optional(v.string()),
     candidateId: v.optional(v.id("hiring_pipeline")),
@@ -547,10 +614,13 @@ export const logJoanActivity = mutation({
     details: v.optional(v.any()),
     success: v.boolean(),
     errorMessage: v.optional(v.string()),
-  },
-  returns: v.id("joan_activity"),
+  };
+const logJoanActivityReturns = v.id("joan_activity");
+
+export const internalLogJoanActivity = internalMutation({
+  args: logJoanActivityArgs,
+  returns: logJoanActivityReturns,
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     return await ctx.db.insert("joan_activity", {
       companyId: args.companyId,
       interviewId: args.interviewId,
@@ -562,6 +632,15 @@ export const logJoanActivity = mutation({
       errorMessage: args.errorMessage,
       timestamp: Date.now(),
     });
+  },
+});
+
+export const logJoanActivity = mutation({
+  args: logJoanActivityArgs,
+  returns: logJoanActivityReturns,
+  handler: async (ctx, args): Promise<Infer<typeof logJoanActivityReturns>> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalLogJoanActivity, args);
   },
 });
 
@@ -599,8 +678,7 @@ export const createIntelligenceBrief = mutation({
   },
 });
 
-export const updateIntelligenceBrief = mutation({
-  args: {
+const updateIntelligenceBriefArgs = {
     briefId: v.id("intelligence_briefs"),
     webPresence: v.optional(v.object({
       linkedinSummary: v.optional(v.string()),
@@ -645,10 +723,13 @@ export const updateIntelligenceBrief = mutation({
       v.literal("failed")
     )),
     errorMessage: v.optional(v.string()),
-  },
-  returns: v.null(),
+  };
+const updateIntelligenceBriefReturns = v.null();
+
+export const internalUpdateIntelligenceBrief = internalMutation({
+  args: updateIntelligenceBriefArgs,
+  returns: updateIntelligenceBriefReturns,
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const { briefId, ...updates } = args;
     const filtered: Record<string, unknown> = { updatedAt: Date.now() };
     for (const [k, val] of Object.entries(updates)) {
@@ -658,12 +739,20 @@ export const updateIntelligenceBrief = mutation({
   },
 });
 
+export const updateIntelligenceBrief = mutation({
+  args: updateIntelligenceBriefArgs,
+  returns: updateIntelligenceBriefReturns,
+  handler: async (ctx, args): Promise<Infer<typeof updateIntelligenceBriefReturns>> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalUpdateIntelligenceBrief, args);
+  },
+});
+
 // ─────────────────────────────────────────────────────────────────
 // AUTOPILOT QUEUE MUTATIONS
 // ─────────────────────────────────────────────────────────────────
 
-export const createAutopilotItem = mutation({
-  args: {
+const createAutopilotItemArgs = {
     candidateId: v.id("hiring_pipeline"),
     companyId: v.string(),
     briefId: v.id("intelligence_briefs"),
@@ -676,10 +765,13 @@ export const createAutopilotItem = mutation({
     evidenceSummary: v.string(),
     draftEmailSubject: v.optional(v.string()),
     draftEmailBody: v.optional(v.string()),
-  },
-  returns: v.id("autopilot_queue"),
+  };
+const createAutopilotItemReturns = v.id("autopilot_queue");
+
+export const internalCreateAutopilotItem = internalMutation({
+  args: createAutopilotItemArgs,
+  returns: createAutopilotItemReturns,
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const now = Date.now();
     return await ctx.db.insert("autopilot_queue", {
       candidateId: args.candidateId,
@@ -697,8 +789,16 @@ export const createAutopilotItem = mutation({
   },
 });
 
-export const resolveAutopilotItem = mutation({
-  args: {
+export const createAutopilotItem = mutation({
+  args: createAutopilotItemArgs,
+  returns: createAutopilotItemReturns,
+  handler: async (ctx, args): Promise<Infer<typeof createAutopilotItemReturns>> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalCreateAutopilotItem, args);
+  },
+});
+
+const resolveAutopilotItemArgs = {
     itemId: v.id("autopilot_queue"),
     status: v.union(
       v.literal("approved"),
@@ -707,10 +807,13 @@ export const resolveAutopilotItem = mutation({
     ),
     decidedBy: v.string(),
     modifiedAction: v.optional(v.string()),
-  },
-  returns: v.null(),
+  };
+const resolveAutopilotItemReturns = v.null();
+
+export const internalResolveAutopilotItem = internalMutation({
+  args: resolveAutopilotItemArgs,
+  returns: resolveAutopilotItemReturns,
   handler: async (ctx, args) => {
-    await requireAuth(ctx);
     const now = Date.now();
     await ctx.db.patch(args.itemId, {
       status: args.status,
@@ -725,6 +828,15 @@ export const resolveAutopilotItem = mutation({
       internal.actions.executeAutopilotDecision.executeAutopilotDecision,
       { itemId: args.itemId }
     );
+  },
+});
+
+export const resolveAutopilotItem = mutation({
+  args: resolveAutopilotItemArgs,
+  returns: resolveAutopilotItemReturns,
+  handler: async (ctx, args): Promise<Infer<typeof resolveAutopilotItemReturns>> => {
+    await requireAuth(ctx);
+    return await ctx.runMutation(internal.mutations.internalResolveAutopilotItem, args);
   },
 });
 

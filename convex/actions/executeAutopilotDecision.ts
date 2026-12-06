@@ -2,7 +2,7 @@
 
 import { v } from "convex/values";
 import { internalAction } from "../_generated/server";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import { sendEmail } from "../lib/emailService";
 
 /**
@@ -27,7 +27,7 @@ export const executeAutopilotDecision = internalAction({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const item = await ctx.runQuery(api.queries.getAutopilotItem, {
+    const item = await ctx.runQuery(internal.queries.internalGetAutopilotItem, {
       itemId: args.itemId,
     });
     if (!item) {
@@ -37,7 +37,7 @@ export const executeAutopilotDecision = internalAction({
 
     if (item.status === "rejected" || item.status === "modified") {
       console.log(`[autopilot-exec] Decision was ${item.status}, no automated action`);
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: item.companyId,
         candidateId: item.candidateId,
         action: "moved_pipeline_stage",
@@ -57,7 +57,7 @@ export const executeAutopilotDecision = internalAction({
       return null;
     }
 
-    const candidate = await ctx.runQuery(api.queries.getCandidateById, {
+    const candidate = await ctx.runQuery(internal.queries.internalGetCandidateById, {
       candidateId: item.candidateId,
     });
     if (!candidate) {
@@ -72,7 +72,7 @@ export const executeAutopilotDecision = internalAction({
         return null;
       }
 
-      await ctx.runMutation(api.mutations.moveCandidateStage, {
+      await ctx.runMutation(internal.mutations.internalMoveCandidateStage, {
         candidateId: item.candidateId,
         newStage: nextStage as any,
         movedBy: "joan",
@@ -86,7 +86,7 @@ export const executeAutopilotDecision = internalAction({
           body: item.draftEmailBody,
         });
 
-        await ctx.runMutation(api.mutations.logJoanActivity, {
+        await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
           companyId: item.companyId,
           candidateId: item.candidateId,
           action: "sent_status_email",
@@ -101,7 +101,7 @@ export const executeAutopilotDecision = internalAction({
         });
       }
 
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: item.companyId,
         candidateId: item.candidateId,
         action: "moved_pipeline_stage",
@@ -119,7 +119,7 @@ export const executeAutopilotDecision = internalAction({
       console.log(`[autopilot-exec] Advanced ${candidate.candidateName}: ${candidate.stage} -> ${nextStage}`);
     } else if (item.recommendation === "reject") {
       if (candidate.stage !== "rejected") {
-        await ctx.runMutation(api.mutations.moveCandidateStage, {
+        await ctx.runMutation(internal.mutations.internalMoveCandidateStage, {
           candidateId: item.candidateId,
           newStage: "rejected",
           movedBy: "joan",
@@ -134,7 +134,7 @@ export const executeAutopilotDecision = internalAction({
           body: item.draftEmailBody,
         });
 
-        await ctx.runMutation(api.mutations.logJoanActivity, {
+        await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
           companyId: item.companyId,
           candidateId: item.candidateId,
           action: "sent_status_email",
@@ -149,7 +149,7 @@ export const executeAutopilotDecision = internalAction({
         });
       }
 
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: item.companyId,
         candidateId: item.candidateId,
         action: "moved_pipeline_stage",

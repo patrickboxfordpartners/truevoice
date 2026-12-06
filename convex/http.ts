@@ -90,7 +90,7 @@ http.route({
 
       if (isResumeForwarding) {
         // Handle resume forwarding
-        const parseResult = await ctx.runAction(api.actions.parseResumeEmail.parseResumeEmail, {
+        const parseResult = await ctx.runAction(internal.actions.parseResumeEmail.parseResumeEmail, {
           emailFrom: from,
           emailSubject: subject,
           emailBody: body,
@@ -135,7 +135,7 @@ http.route({
       }
 
       // Store email thread
-      await ctx.runMutation(api.mutations.createEmailThread, {
+      await ctx.runMutation(internal.mutations.internalCreateEmailThread, {
         candidateId: routing.candidateId,
         companyId: routing.companyId,
         from,
@@ -154,7 +154,7 @@ http.route({
       });
 
       // Log Joan's activity
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: routing.companyId,
         candidateId: routing.candidateId,
         action: "routed_email",
@@ -220,7 +220,7 @@ async function routeEmailToCandidate(
 
   // Strategy 1: Direct email match
   // Look for candidate with matching email address
-  const allCandidates = await ctx.runQuery(api.queries.getCandidatesByCompany, {
+  const allCandidates = await ctx.runQuery(internal.queries.internalGetCandidatesByCompany, {
     companyId,
   });
 
@@ -410,7 +410,7 @@ http.route({
 
       const interviewId = payload.externalId || `ats-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-      const candidateId = await ctx.runMutation(api.mutations.createCandidate, {
+      const candidateId = await ctx.runMutation(internal.mutations.internalCreateCandidate, {
         interviewId,
         candidateName,
         candidateEmail,
@@ -424,7 +424,7 @@ http.route({
         resumeUrl: payload.resumeUrl,
       });
 
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId,
         candidateId,
         action: "created_from_email",
@@ -613,7 +613,7 @@ http.route({
           else {
             const priceId = subscription.items.data[0]?.price?.id || "";
             const tier = PRICE_TO_TIER[priceId] || "starter";
-            await ctx.runMutation(api.users.updateCompanySubscription as any, {
+            await ctx.runMutation(internal.users.updateCompanySubscription, {
               companyId, subscriptionTier: tier, stripeCustomerId: session.customer,
             });
           }
@@ -624,7 +624,7 @@ http.route({
         if (companyId) {
           const priceId = subscription.items.data[0]?.price?.id || "";
           const tier = PRICE_TO_TIER[priceId] || "starter";
-          await ctx.runMutation(api.users.updateCompanySubscription as any, {
+          await ctx.runMutation(internal.users.updateCompanySubscription, {
             companyId, subscriptionTier: tier,
           });
         }
@@ -632,7 +632,7 @@ http.route({
         const subscription = event.data.object as any;
         const companyId = subscription.metadata?.convex_company_id;
         if (companyId) {
-          await ctx.runMutation(api.users.updateCompanySubscription as any, {
+          await ctx.runMutation(internal.users.updateCompanySubscription, {
             companyId, subscriptionTier: "free",
           });
         }

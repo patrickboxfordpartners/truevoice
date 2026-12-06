@@ -1,8 +1,8 @@
 "use node";
 
 import { v } from "convex/values";
-import { action } from "../_generated/server";
-import { api } from "../_generated/api";
+import { internalAction } from "../_generated/server";
+import { api, internal } from "../_generated/api";
 
 /**
  * Joan's Firecrawl Candidate Enrichment Action
@@ -31,7 +31,7 @@ interface EnrichmentResult {
   };
 }
 
-export const enrichCandidate = action({
+export const enrichCandidate = internalAction({
   args: {
     candidateId: v.id("hiring_pipeline"),
     linkedinUrl: v.optional(v.string()),
@@ -51,7 +51,7 @@ export const enrichCandidate = action({
       }
 
       // Get candidate details
-      const candidate = await ctx.runQuery(api.queries.getCandidateById, {
+      const candidate = await ctx.runQuery(internal.queries.internalGetCandidateById, {
         candidateId: args.candidateId,
       });
 
@@ -103,7 +103,7 @@ export const enrichCandidate = action({
       }
 
       // Update candidate with enriched data
-      await ctx.runMutation(api.mutations.enrichCandidate, {
+      await ctx.runMutation(internal.mutations.internalEnrichCandidate, {
         candidateId: args.candidateId,
         linkedinUrl: args.linkedinUrl,
         githubUrl: args.githubUrl,
@@ -112,7 +112,7 @@ export const enrichCandidate = action({
       });
 
       // Log Joan's activity
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: candidate.companyId,
         candidateId: args.candidateId,
         action: "enriched_candidate",
@@ -129,7 +129,7 @@ export const enrichCandidate = action({
       console.error("Failed to enrich candidate:", error);
 
       // Log failure
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: "unknown",
         candidateId: args.candidateId,
         action: "enriched_candidate",

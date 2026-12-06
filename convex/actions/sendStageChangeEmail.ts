@@ -1,8 +1,8 @@
 "use node";
 
 import { v } from "convex/values";
-import { action } from "../_generated/server";
-import { api } from "../_generated/api";
+import { internalAction } from "../_generated/server";
+import { api, internal } from "../_generated/api";
 import { sendEmail } from "../lib/emailService";
 import { getStageTransitionEmail } from "../lib/emailTemplates";
 
@@ -12,7 +12,7 @@ import { getStageTransitionEmail } from "../lib/emailTemplates";
  * Triggered when a candidate moves between pipeline stages
  */
 
-export const sendStageChangeEmail = action({
+export const sendStageChangeEmail = internalAction({
   args: {
     candidateId: v.id("hiring_pipeline"),
     candidateName: v.string(),
@@ -30,7 +30,7 @@ export const sendStageChangeEmail = action({
   handler: async (ctx, args) => {
     try {
       // Look up company name from settings
-      const settings = await ctx.runQuery(api.queries.getJoanSettings, {
+      const settings = await ctx.runQuery(internal.queries.internalGetJoanSettings, {
         companyId: args.companyId,
       });
       const companyName = settings?.companyName || "our company";
@@ -66,7 +66,7 @@ export const sendStageChangeEmail = action({
       );
 
       // Log Joan activity
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: args.companyId,
         candidateId: args.candidateId,
         action: "sent_status_email",
@@ -88,7 +88,7 @@ export const sendStageChangeEmail = action({
       console.error("Failed to send stage change email:", error);
 
       // Log failure
-      await ctx.runMutation(api.mutations.logJoanActivity, {
+      await ctx.runMutation(internal.mutations.internalLogJoanActivity, {
         companyId: args.companyId,
         candidateId: args.candidateId,
         action: "sent_status_email",

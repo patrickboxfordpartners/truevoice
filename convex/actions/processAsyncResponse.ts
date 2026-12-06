@@ -146,7 +146,7 @@ Return ONLY valid JSON: {"speech":20,"timing":18,"flow":15,"linguistic":22,"flag
 
     // Step 4: Check if all questions answered — send notification
     try {
-      const responses = await ctx.runQuery(api.queries.getResponsesByInterview, {
+      const responses = await ctx.runQuery(internal.queries.internalGetResponsesByInterview, {
         interviewId: args.interviewId,
       });
 
