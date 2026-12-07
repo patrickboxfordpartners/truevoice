@@ -199,17 +199,17 @@ export default function JoanPipeline() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   // Real-time subscription to candidates
-  const companyId = company?.id || "demo-company";
+  const companyId = company?.id ?? null;
   const candidates = useQuery(
     api.queries.getCandidatesByCompany,
-    { companyId }
+    companyId ? { companyId } : "skip",
   ) as Candidate[] | undefined;
 
   // Bulk move mutation
   const bulkMove = useMutation(api.mutations.bulkMoveCandidates);
 
   // Export data query
-  const exportData = useQuery(api.queries.getPipelineExportData, { companyId });
+  const exportData = useQuery(api.queries.getPipelineExportData, companyId ? { companyId } : "skip");
 
   // Selection helpers
   const toggleSelect = useCallback((id: Id<"hiring_pipeline">) => {

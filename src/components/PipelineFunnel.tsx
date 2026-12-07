@@ -22,9 +22,9 @@ function conversionRate(from: number, to: number): string {
 
 export default function PipelineFunnel() {
   const { company } = useAuth();
-  const companyId = company?.id || "demo-company";
+  const companyId = company?.id ?? null;
 
-  const stats = useQuery(api.queries.getPipelineFunnelStats, { companyId });
+  const stats = useQuery(api.queries.getPipelineFunnelStats, companyId ? { companyId } : "skip");
 
   if (!stats || stats.total === 0) return null;
 

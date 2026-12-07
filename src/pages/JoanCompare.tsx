@@ -185,9 +185,9 @@ function CandidateColumn({ candidate, color }: { candidate: Candidate; color: st
 
 export default function JoanCompare() {
   const { company } = useAuth();
-  const companyId = company?.id || "demo-company";
+  const companyId = company?.id ?? null;
 
-  const candidates = useQuery(api.queries.getCandidatesWithBriefs, { companyId });
+  const candidates = useQuery(api.queries.getCandidatesWithBriefs, companyId ? { companyId } : "skip");
 
   const [selectedIds, setSelectedIds] = useState<string[]>(["", ""]);
 

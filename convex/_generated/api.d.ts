@@ -44,6 +44,7 @@ import type * as lib_emailService from "../lib/emailService.js";
 import type * as lib_emailTemplates from "../lib/emailTemplates.js";
 import type * as lib_notifySignup from "../lib/notifySignup.js";
 import type * as lib_requireAuth from "../lib/requireAuth.js";
+import type * as lib_requireCompany from "../lib/requireCompany.js";
 import type * as lib_tokenWindow from "../lib/tokenWindow.js";
 import type * as lib_xai from "../lib/xai.js";
 import type * as mediaTokens from "../mediaTokens.js";
@@ -97,6 +98,7 @@ declare const fullApi: ApiFromModules<{
   "lib/emailTemplates": typeof lib_emailTemplates;
   "lib/notifySignup": typeof lib_notifySignup;
   "lib/requireAuth": typeof lib_requireAuth;
+  "lib/requireCompany": typeof lib_requireCompany;
   "lib/tokenWindow": typeof lib_tokenWindow;
   "lib/xai": typeof lib_xai;
   mediaTokens: typeof mediaTokens;

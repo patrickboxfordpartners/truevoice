@@ -18,17 +18,17 @@ const ACTION_LABELS: Record<string, string> = {
 
 export default function JoanNotificationToast() {
   const { company } = useAuth();
-  const companyId = company?.id || "demo-company";
+  const companyId = company?.id ?? null;
   const { toast } = useToast();
   const shownIds = useRef<Set<string>>(new Set());
   const initialLoad = useRef(true);
 
   const since = useRef(Date.now() - 5 * 60 * 1000).current;
 
-  const activities = useQuery(api.queries.getRecentJoanNotifications, {
-    companyId,
-    since,
-  });
+  const activities = useQuery(
+    api.queries.getRecentJoanNotifications,
+    companyId ? { companyId, since } : "skip",
+  );
 
   useEffect(() => {
     if (!activities || activities.length === 0) return;

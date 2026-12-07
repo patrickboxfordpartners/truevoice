@@ -1,3 +1,4 @@
+import { useAuth } from "@/contexts/AuthContext";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "convex/react";
@@ -63,8 +64,15 @@ const fadeUp = {
 
 export default function JoanDigest() {
   const navigate = useNavigate();
-  const stats = useQuery(api.queries.getDashboardStats, { companyId: "demo-company" });
-  const activities = useQuery(api.queries.getJoanActivity, { companyId: "demo-company", limit: 30 });
+  const { company } = useAuth();
+  const stats = useQuery(
+    api.queries.getDashboardStats,
+    company?.id ? { companyId: company.id } : "skip",
+  );
+  const activities = useQuery(
+    api.queries.getJoanActivity,
+    company?.id ? { companyId: company.id, limit: 30 } : "skip",
+  );
 
   const dateRange = useMemo(() => {
     const end = new Date();
