@@ -121,7 +121,7 @@ const SortableQuestion = ({ question, onEdit, onDelete, onPlayAudio, onGenerateA
 };
 
 const QuestionBank = () => {
-  const { user } = useAuth();
+  const { profile } = useAuth();
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
@@ -133,19 +133,21 @@ const QuestionBank = () => {
   const [category, setCategory] = useState<Category>("general");
 
   // Queries and mutations
-  const questions = useQuery(api.queries.getQuestionsByCompany, {
-    companyId: user?.company_id || "",
-    activeOnly: false,
-  });
+  const companyId = profile?.company_id ?? null;
+  const questions = useQuery(
+    api.queries.getQuestionsByCompany,
+    companyId ? { companyId, activeOnly: false } : "skip",
+  );
 
   const createQuestion = useMutation(api.mutations.createInterviewQuestion);
   const updateQuestion = useMutation(api.mutations.updateInterviewQuestion);
   const deleteQuestion = useMutation(api.mutations.deleteInterviewQuestion);
   const generateAudio = useAction(api.actions.generateQuestionAudio.generateQuestionAudio);
 
-  const suggestedQuestions = useQuery(api.queries.getRecentSuggestedQuestions, {
-    companyId: user?.company_id || "",
-  });
+  const suggestedQuestions = useQuery(
+    api.queries.getRecentSuggestedQuestions,
+    companyId ? { companyId } : "skip",
+  );
   const [savedSuggestions, setSavedSuggestions] = useState<Set<number>>(new Set());
   const [suggestionsOpen, setSuggestionsOpen] = useState(true);
 
@@ -215,7 +217,7 @@ const QuestionBank = () => {
           text,
           category,
           position: nextPosition,
-          companyId: user?.company_id || "",
+          companyId: companyId ?? "",
           isActive: true,
         });
         toast({
@@ -352,7 +354,7 @@ const QuestionBank = () => {
                               text: sq.question,
                               category: "behavioral" as const,
                               position: localQuestions.length,
-                              companyId: user?.company_id || "",
+                              companyId: companyId ?? "",
                               isActive: true,
                             });
                             setSavedSuggestions((prev) => new Set(prev).add(i));

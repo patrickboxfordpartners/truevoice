@@ -163,10 +163,17 @@ describe("requireCompany: document ownership (cross-tenant ids)", () => {
     await expect(
       t.mutation(api.interviews.update, { interviewId, position: "Pirate", token: "wrong" }),
     ).rejects.toThrow(/Invalid interview token/);
-    // own token: allowed
-    await t.mutation(api.interviews.update, { interviewId, position: "Principal Engineer", token: "token-xyz" });
+    // own token: consent (the candidate flow) is allowed
+    await t.mutation(api.interviews.update, { interviewId, candidateConsented: true, token: "token-xyz" });
     const doc = await t.run((ctx) => ctx.db.get(interviewId));
-    expect(doc?.position).toBe("Principal Engineer");
+    expect(doc?.candidateConsented).toBe(true);
+    // own token but a recruiter-only field: rejected, room names are server-derived
+    await expect(
+      t.mutation(api.interviews.update, { interviewId, livekitRoomName: "interview-victim", token: "token-xyz" }),
+    ).rejects.toThrow(/Forbidden: candidates cannot set livekitRoomName/);
+    await expect(
+      t.mutation(api.interviews.update, { interviewId, position: "Pirate", token: "token-xyz" }),
+    ).rejects.toThrow(/Forbidden: candidates cannot set position/);
     // member of company A, no token: allowed (same instance, switched identity)
     const profileId = await t.run(async (ctx) => {
       return await ctx.db.insert("profiles", {

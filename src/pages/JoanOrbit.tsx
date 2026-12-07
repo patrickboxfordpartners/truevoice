@@ -1,3 +1,4 @@
+import { useAuth } from "@/contexts/AuthContext";
 import { useState, useMemo, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, PanInfo } from "framer-motion";
@@ -204,7 +205,11 @@ export default function JoanOrbit() {
   const { toast } = useToast();
   const orbitRef = useRef<HTMLDivElement>(null);
 
-  const candidates = useQuery(api.queries.getCandidatesByCompany, { companyId: "demo-company" }) as Candidate[] | undefined;
+  const { company } = useAuth();
+  const candidates = useQuery(
+    api.queries.getCandidatesByCompany,
+    company?.id ? { companyId: company.id } : "skip",
+  ) as Candidate[] | undefined;
   const moveStage = useMutation(api.mutations.moveCandidateStage);
 
   const [hoveredStage, setHoveredStage] = useState<Stage | null>(null);

@@ -96,9 +96,22 @@ export const update = mutation({
     const { interviewId, token, ...fields } = args;
     const doc = await ctx.db.get(interviewId);
     if (!doc) throw new Error("Interview not found");
+    /** Fields a candidate-token caller may set: consent (the flow they are
+     * in) and nothing else. Room names are server-derived — a candidate
+     * must not point their interview at another interview's LiveKit room
+     * and then request a token for it. */
+    const CANDIDATE_FIELDS = new Set(["candidateConsented"]);
     if (token) {
       if (doc.candidateToken !== token) {
         throw new Error("Invalid interview token");
+      }
+      for (const k of Object.keys(fields)) {
+        if (!CANDIDATE_FIELDS.has(k)) {
+          throw new Error(`Forbidden: candidates cannot set ${k}`);
+        }
+      }
+      if (doc.livekitRoomName === undefined) {
+        fields.livekitRoomName = `interview-${doc._id}`;
       }
     } else {
       await requireCompany(ctx, doc.companyId);

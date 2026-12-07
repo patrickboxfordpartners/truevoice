@@ -46,7 +46,7 @@ function TypingIndicator() {
 
 export default function JoanChat() {
   const { company } = useAuth();
-  const companyId = company?.id || "demo-company";
+  const companyId = company?.id ?? null;
   const chatAction = useAction(api.actions.joanChat.chat);
 
   const [open, setOpen] = useState(false);
@@ -69,7 +69,7 @@ export default function JoanChat() {
 
   const sendMessage = async () => {
     const trimmed = input.trim();
-    if (!trimmed || sending) return;
+    if (!trimmed || sending || !companyId) return;
 
     const userMsg: ChatMessage = { role: "user", content: trimmed };
     const history = messages.filter((m) => m !== SEED_MESSAGE);

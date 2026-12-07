@@ -196,16 +196,16 @@ const CandidateInterview = () => {
   const enterInterviewRoom = async () => {
     if (!interviewId) return;
 
-    const roomName = `interview-${interviewId}`;
+    // The room name is derived server-side from the interview id; the
+    // candidate's update only timestamps that the room has started.
     try {
       await convexHttp.mutation(api.interviews.update, {
         interviewId,
-        livekitRoomName: roomName,
-        livekitStartedAt: Date.now(),
+        candidateConsented: true,
         token,
       });
     } catch {
-      // Candidates are not signed in, and the room name is derived from the interview id.
+      // Candidates are not signed in; consent was already recorded.
     }
 
     setStep("interview");

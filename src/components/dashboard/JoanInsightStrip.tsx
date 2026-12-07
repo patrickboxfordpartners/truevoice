@@ -7,11 +7,11 @@ import { Brain, Users, Clock, CheckCircle2, TrendingUp, FileSearch, Zap, ArrowRi
 
 export const JoanInsightStrip = () => {
   const { company } = useAuth();
-  const companyId = company?.id || "demo-company";
+  const companyId = company?.id ?? null;
 
-  const candidates = useQuery(api.queries.getCandidatesByCompany, { companyId });
-  const analytics = useQuery(api.queries.getAutopilotAnalytics, { companyId });
-  const briefs = useQuery(api.queries.getBriefsByCompany, { companyId });
+  const candidates = useQuery(api.queries.getCandidatesByCompany, companyId ? { companyId } : "skip");
+  const analytics = useQuery(api.queries.getAutopilotAnalytics, companyId ? { companyId } : "skip");
+  const briefs = useQuery(api.queries.getBriefsByCompany, companyId ? { companyId } : "skip");
 
   const stats = useMemo(() => {
     if (!candidates || candidates.length === 0) return null;

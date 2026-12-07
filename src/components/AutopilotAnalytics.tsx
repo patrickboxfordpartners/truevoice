@@ -73,9 +73,9 @@ function RecBreakdown({
 
 export default function AutopilotAnalytics() {
   const { company } = useAuth();
-  const companyId = company?.id || "demo-company";
+  const companyId = company?.id ?? null;
 
-  const analytics = useQuery(api.queries.getAutopilotAnalytics, { companyId });
+  const analytics = useQuery(api.queries.getAutopilotAnalytics, companyId ? { companyId } : "skip");
 
   if (!analytics || analytics.total === 0) return null;
 

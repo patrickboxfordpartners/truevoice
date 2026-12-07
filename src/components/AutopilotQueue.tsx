@@ -366,11 +366,12 @@ function AutopilotCard({ item }: { item: AutopilotItem }) {
 
 export default function AutopilotQueue() {
   const { company } = useAuth();
-  const companyId = company?.id || "demo-company";
+  const companyId = company?.id ?? null;
 
-  const pendingItems = useQuery(api.queries.getPendingAutopilotItems, {
-    companyId,
-  }) as AutopilotItem[] | undefined;
+  const pendingItems = useQuery(
+    api.queries.getPendingAutopilotItems,
+    companyId ? { companyId } : "skip",
+  ) as AutopilotItem[] | undefined;
 
   if (!pendingItems) {
     return (

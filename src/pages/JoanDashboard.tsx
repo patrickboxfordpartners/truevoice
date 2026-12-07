@@ -70,8 +70,8 @@ const item = {
 
 export default function JoanDashboard() {
   const { company } = useAuth();
-  const companyId = company?.id || "demo-company";
-  const stats = useQuery(api.queries.getDashboardStats, { companyId });
+  const companyId = company?.id ?? null;
+  const stats = useQuery(api.queries.getDashboardStats, companyId ? { companyId } : "skip");
 
   const stageData = useMemo(() => {
     if (!stats) return [];
